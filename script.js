@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const welcomeScreen = document.getElementById("welcome-screen");
   const gameScreen = document.getElementById("game-screen");
   const startButton = document.getElementById("start-button");
+  const checkButton = document.getElementById("check-button");
   const restartButton = document.getElementById("restart-button");
   const homeButton = document.getElementById("home-button");
   const levelDisplay = document.getElementById("level-display");
@@ -14,8 +15,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const canvasWrapper = document.querySelector(".canvas-wrapper");
   const canvas = document.getElementById("game-canvas");
 
-  // Phase 4 shadow selection state (no answer validation, scoring, or level progression yet)
+  // Phase 5 answer validation state (no score updates or level progression yet)
   const totalLevels = 6;
+  const targetShapeId = "star";
   let currentLevel = 1;
   let currentScore = 0;
   let selectedOptionIndex = null;
@@ -365,6 +367,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (clickedIndex !== null) {
       selectedOptionIndex = clickedIndex;
+      clearStatusMessage();
       drawPuzzleScene();
       console.log(`SHADOW CODE: Selected ${shadowOptions[clickedIndex].label}.`);
     }
@@ -390,7 +393,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Clear the temporary status message if one is showing
+  // Clear the status message and any status style classes
   function clearStatusMessage() {
     if (statusTimeoutId !== null) {
       clearTimeout(statusTimeoutId);
@@ -398,6 +401,42 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (gameStatus) {
       gameStatus.textContent = "";
+      gameStatus.classList.remove("status-success", "status-error", "status-warning");
+    }
+  }
+
+  // Display a styled feedback message with an optional auto-clear timeout
+  function setStatusMessage(text, statusClass, autoClearMs) {
+    clearStatusMessage();
+    if (!gameStatus) {
+      return;
+    }
+    gameStatus.textContent = text;
+    if (statusClass) {
+      gameStatus.classList.add(statusClass);
+    }
+    if (autoClearMs) {
+      statusTimeoutId = setTimeout(() => {
+        clearStatusMessage();
+      }, autoClearMs);
+    }
+  }
+
+  // Validate whether the currently selected shadow matches the star object
+  function checkAnswer() {
+    if (selectedOptionIndex === null) {
+      setStatusMessage("Please select a shadow first.", "status-warning");
+      console.log("SHADOW CODE: Check Answer clicked with no selection.");
+      return;
+    }
+
+    const selectedOption = shadowOptions[selectedOptionIndex];
+    if (selectedOption.id === targetShapeId) {
+      setStatusMessage("Correct! Great job!", "status-success");
+      console.log("SHADOW CODE: Correct shadow selected.");
+    } else {
+      setStatusMessage("Not quite! Try again.", "status-error");
+      console.log("SHADOW CODE: Wrong shadow selected.");
     }
   }
 
@@ -437,14 +476,11 @@ document.addEventListener("DOMContentLoaded", () => {
     triggerResetFlash(scoreDisplay);
     triggerResetFlash(canvasWrapper);
 
-    clearStatusMessage();
-    if (gameStatus) {
-      gameStatus.textContent = "Game restarted! Level reset to 1 / 6 and Score reset to 0.";
-      statusTimeoutId = setTimeout(() => {
-        gameStatus.textContent = "";
-        statusTimeoutId = null;
-      }, 2500);
-    }
+    setStatusMessage(
+      "Game restarted! Level reset to 1 / 6 and Score reset to 0.",
+      null,
+      2500
+    );
 
     console.log("SHADOW CODE: Game layout restarted (Level 1 / 6, Score: 0).");
   }
@@ -467,6 +503,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (startButton) {
     startButton.addEventListener("click", startGame);
   }
+  if (checkButton) {
+    checkButton.addEventListener("click", checkAnswer);
+  }
   if (restartButton) {
     restartButton.addEventListener("click", restartGame);
   }
@@ -474,5 +513,5 @@ document.addEventListener("DOMContentLoaded", () => {
     homeButton.addEventListener("click", goHome);
   }
 
-  console.log("SHADOW CODE: Phase 4 shadow selection design loaded successfully.");
+  console.log("SHADOW CODE: Phase 5 answer validation loaded successfully.");
 });
