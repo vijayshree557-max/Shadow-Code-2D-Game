@@ -138,68 +138,170 @@ body {
   width: 100%;
   max-width: 800px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1.25rem;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 1.25rem;
   background: var(--panel-bg);
   border: 1px solid var(--border-glow);
-  border-radius: 12px;
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
 }
 
 .game-header-title {
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--purple-bright);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  background: linear-gradient(90deg, var(--purple-bright), var(--blue-accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.home-button {
-  padding: 0.5rem 1.25rem;
-  font-size: 0.9rem;
+.game-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.stat-pill {
+  padding: 0.4rem 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--text-main);
+  background: rgba(139, 92, 246, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  border-radius: 999px;
+}
+
+.game-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.action-button {
+  padding: 0.5rem 1.1rem;
+  font-size: 0.85rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-main);
-  background: linear-gradient(135deg, #4c1d95, #1d4ed8);
-  border: 1px solid rgba(167, 139, 250, 0.55);
   border-radius: 8px;
   cursor: pointer;
   transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
 }
 
-.home-button:hover {
+.restart-button {
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+}
+
+.home-button {
+  background: linear-gradient(135deg, #4c1d95, #1d4ed8);
+  border: 1px solid rgba(167, 139, 250, 0.55);
+}
+
+.action-button:hover {
   transform: translateY(-1px);
-  filter: brightness(1.1);
+  filter: brightness(1.12);
   box-shadow: 0 6px 18px rgba(139, 92, 246, 0.35);
 }
 
-.home-button:active {
+.action-button:active {
   transform: translateY(0);
 }
 
-.home-button:focus-visible {
+.action-button:focus-visible {
   outline: 2px solid var(--blue-accent);
   outline-offset: 3px;
 }
 
-#game-canvas {
+/* Central game area container */
+.canvas-wrapper {
   width: 100%;
   max-width: 800px;
+  padding: 0.5rem;
+  background: rgba(18, 20, 48, 0.72);
+  border: 1px solid var(--border-glow);
+  border-radius: 18px;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.6),
+    0 0 30px rgba(139, 92, 246, 0.25);
+}
+
+#game-canvas {
+  width: 100%;
   aspect-ratio: 16 / 10;
   height: auto;
   display: block;
   background: linear-gradient(135deg, #1a0b2e 0%, #2e1065 55%, #172554 100%);
   border: 3px solid var(--purple-bright);
-  border-radius: 14px;
-  box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.6),
-    0 0 28px rgba(139, 92, 246, 0.35);
+  border-radius: 12px;
 }
 
-/* Small-screen adjustments */
+.game-status {
+  min-height: 1.4rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--blue-accent);
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+@keyframes resetPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.75);
+    border-color: var(--blue-accent);
+  }
+  100% {
+    box-shadow: 0 0 28px rgba(139, 92, 246, 0.25);
+  }
+}
+
+.reset-flash {
+  animation: resetPulse 0.6s ease-out;
+}
+
+/* Responsive adjustments for tablet and mobile */
+@media (max-width: 640px) {
+  .game-header {
+    justify-content: center;
+    text-align: center;
+    padding: 0.85rem 1rem;
+  }
+
+  .game-header-title {
+    width: 100%;
+  }
+
+  .game-stats,
+  .game-actions {
+    justify-content: center;
+  }
+}
+
 @media (max-width: 480px) {
   .start-button {
     width: 100%;
     padding: 0.9rem 1.5rem;
+  }
+
+  .game-actions {
+    width: 100%;
+  }
+
+  .action-button {
+    flex: 1;
+    padding: 0.55rem 0.9rem;
+  }
+
+  .canvas-wrapper {
+    padding: 0.35rem;
+    border-radius: 14px;
   }
 }

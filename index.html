@@ -19,17 +19,36 @@
       </button>
     </section>
 
-    <!-- HTML5 Canvas Game Area (hidden until Start Game is clicked) -->
+    <!-- Game Screen (hidden until Start Game is clicked) -->
     <section id="game-screen" class="game-screen hidden" aria-label="Game Area">
-      <div class="game-header">
-        <span class="game-header-title">SHADOW CODE</span>
-        <button id="home-button" class="home-button" type="button">
-          Home
-        </button>
+      <!-- Game Header -->
+      <header class="game-header">
+        <h2 class="game-header-title">SHADOW CODE</h2>
+
+        <div class="game-stats" aria-label="Game Status">
+          <span id="level-display" class="stat-pill">Level 1 / 6</span>
+          <span id="score-display" class="stat-pill">Score: 0</span>
+        </div>
+
+        <div class="game-actions">
+          <button id="restart-button" class="action-button restart-button" type="button">
+            Restart
+          </button>
+          <button id="home-button" class="action-button home-button" type="button">
+            Home
+          </button>
+        </div>
+      </header>
+
+      <!-- Central Game Area -->
+      <div class="canvas-wrapper">
+        <canvas id="game-canvas" width="800" height="500">
+          Your browser does not support the HTML5 Canvas element.
+        </canvas>
       </div>
-      <canvas id="game-canvas" width="800" height="500">
-        Your browser does not support the HTML5 Canvas element.
-      </canvas>
+
+      <!-- Status feedback (used for Restart confirmation) -->
+      <p id="game-status" class="game-status" aria-live="polite"></p>
     </section>
   </main>
 
