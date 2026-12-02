@@ -35,9 +35,9 @@
       <h2 class="panel-title">How to Play</h2>
       <ol class="how-to-play-list">
         <li>Look closely at the colourful object shown at the top of the puzzle board.</li>
-        <li>Compare it against the three dark shadow options below.</li>
+        <li>Compare it against the four dark shadow options below.</li>
         <li>Click a shadow option to highlight your choice with a purple border.</li>
-        <li>Click <strong>Check Answer</strong> to verify your match and earn <strong>10 points</strong>.</li>
+        <li>Click <strong>Check Answer</strong> to verify your match and earn <strong>10 points</strong>, then continue to the next round.</li>
       </ol>
       <button id="how-to-play-back-button" class="menu-secondary-button back-button" type="button">
         Back
@@ -118,10 +118,28 @@
         <button id="check-button" class="check-button" type="button">
           Check Answer
         </button>
+        <button id="next-puzzle-button" class="check-button next-puzzle-button hidden" type="button">
+          Next Puzzle
+        </button>
       </div>
 
       <!-- Status & Answer Feedback -->
       <p id="game-status" class="game-status" aria-live="polite"></p>
+    </section>
+
+    <!-- Completion Screen (shown after all puzzle rounds are solved) -->
+    <section id="completion-screen" class="menu-panel completion-screen hidden" aria-label="Game Completed">
+      <p class="game-badge">All Rounds Complete</p>
+      <h2 class="panel-title">Congratulations!</h2>
+      <p class="game-subtitle">You matched every shadow.</p>
+      <div class="completion-stats">
+        <p><span>Final score</span><strong id="completion-score">0</strong></p>
+        <p><span>Puzzles completed</span><strong id="completion-count">0 / 4</strong></p>
+      </div>
+      <div class="menu-buttons completion-actions">
+        <button id="play-again-button" class="start-button" type="button">Play Again</button>
+        <button id="completion-home-button" class="menu-secondary-button" type="button">Home</button>
+      </div>
     </section>
   </main>
 

@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const howToPlayScreen = document.getElementById("how-to-play-screen");
   const levelSelectScreen = document.getElementById("level-select-screen");
   const gameScreen = document.getElementById("game-screen");
+  const completionScreen = document.getElementById("completion-screen");
 
   const startButton = document.getElementById("start-button");
   const howToPlayButton = document.getElementById("how-to-play-button");
@@ -16,19 +17,23 @@ document.addEventListener("DOMContentLoaded", () => {
   const level1Button = document.getElementById("level-1-button");
 
   const checkButton = document.getElementById("check-button");
+  const nextPuzzleButton = document.getElementById("next-puzzle-button");
   const restartButton = document.getElementById("restart-button");
   const homeButton = document.getElementById("home-button");
+  const playAgainButton = document.getElementById("play-again-button");
+  const completionHomeButton = document.getElementById("completion-home-button");
   const levelDisplay = document.getElementById("level-display");
   const scoreDisplay = document.getElementById("score-display");
+  const completionScore = document.getElementById("completion-score");
+  const completionCount = document.getElementById("completion-count");
   const gameStatus = document.getElementById("game-status");
   const canvasWrapper = document.querySelector(".canvas-wrapper");
   const canvas = document.getElementById("game-canvas");
 
   // Game state (navigation, answer validation, and score system)
-  const totalLevels = 6;
-  const targetShapeId = "star";
   const pointsPerCorrect = 10;
-  let currentLevel = 1;
+  let targetShapeId = null;
+  let currentRoundIndex = 0;
   let currentScore = 0;
   let puzzleSolved = false;
   let selectedOptionIndex = null;
@@ -64,7 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Update the Level and Score displays in the game header
   function updateHud() {
-    levelDisplay.textContent = `Level ${currentLevel} / ${totalLevels}`;
+    levelDisplay.textContent = `Round ${currentRoundIndex + 1} / ${totalRounds}`;
     scoreDisplay.textContent = `Score: ${currentScore}`;
   }
 
@@ -172,6 +177,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   ];
 
+  // Each object in the registry defines one reusable puzzle round.
+  const puzzleRounds = puzzleObjects.map((puzzleObject) => puzzleObject.id);
+  const totalRounds = puzzleRounds.length;
+  targetShapeId = puzzleRounds[currentRoundIndex];
+
   // Look up a puzzle object definition by its id
   function getPuzzleObjectById(objectId) {
     return puzzleObjects.find((item) => item.id === objectId) || null;
@@ -227,68 +237,37 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.restore();
   }
 
-  // Draw the top showcase displaying all four reusable puzzle objects with labels
-  function drawPuzzleObjectsShowcase() {
-    const panelX = 44;
-    const panelY = 28;
-    const panelWidth = 712;
-    const panelHeight = 198;
+  // Draw only the current round's target prominently above the shadow choices.
+  function drawCurrentTarget() {
+    const targetObject = getPuzzleObjectById(targetShapeId);
+    if (!targetObject) {
+      return;
+    }
 
     ctx.save();
-    traceRoundedRect(panelX, panelY, panelWidth, panelHeight, 16);
-    ctx.fillStyle = "rgba(30, 27, 75, 0.72)";
+    traceRoundedRect(250, 28, 300, 194, 18);
+    ctx.fillStyle = "rgba(30, 27, 75, 0.76)";
     ctx.fill();
     ctx.lineWidth = 2;
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+    ctx.strokeStyle = "rgba(167, 139, 250, 0.55)";
     ctx.stroke();
 
-    // Showcase section title
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#38bdf8";
-    ctx.font = 'bold 17px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText("PUZZLE OBJECTS", canvas.width / 2, panelY + 20);
+    ctx.fillStyle = "#c4b5fd";
+    ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText("CURRENT TARGET", canvas.width / 2, 52);
     ctx.restore();
 
-    // Evenly distribute all registered objects across the showcase row
-    const slotWidth = 156;
-    const slotHeight = 146;
-    const slotGap = 16;
-    const totalRowWidth =
-      puzzleObjects.length * slotWidth + (puzzleObjects.length - 1) * slotGap;
-    const startX = (canvas.width - totalRowWidth) / 2;
-    const slotY = 66;
+    drawPuzzleObject(targetObject, canvas.width / 2, 120, 58);
 
-    puzzleObjects.forEach((puzzleObject, index) => {
-      const slotX = startX + index * (slotWidth + slotGap);
-      const centerX = slotX + slotWidth / 2;
-      const isCurrentTarget = puzzleObject.id === targetShapeId;
-
-      ctx.save();
-      traceRoundedRect(slotX, slotY, slotWidth, slotHeight, 14);
-      ctx.fillStyle = isCurrentTarget
-        ? "rgba(76, 29, 149, 0.42)"
-        : "rgba(15, 23, 42, 0.45)";
-      ctx.fill();
-      ctx.lineWidth = isCurrentTarget ? 2 : 1.5;
-      ctx.strokeStyle = isCurrentTarget
-        ? "rgba(56, 189, 248, 0.75)"
-        : "rgba(167, 139, 250, 0.3)";
-      ctx.stroke();
-      ctx.restore();
-
-      // Draw the colourful shape inside the slot
-      drawPuzzleObject(puzzleObject, centerX, slotY + 56, 38);
-
-      // Clear label below each object
-      ctx.save();
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = isCurrentTarget ? "#f8fafc" : "#e2e8f0";
-      ctx.font = 'bold 17px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText(puzzleObject.label, centerX, slotY + slotHeight - 20);
-      ctx.restore();
-    });
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(targetObject.label, canvas.width / 2, 194);
+    ctx.restore();
   }
 
   // Draw one clickable shadow option card below the star object
@@ -385,7 +364,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.restore();
   }
 
-  // Draw the central puzzle section with the Object and 3 Shadow Options below it
+  // Draw the current target and all four registered shadow options.
   function drawPuzzleScene() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -422,8 +401,8 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.strokeStyle = "rgba(167, 139, 250, 0.45)";
     ctx.stroke();
 
-    // Top section: all four reusable puzzle objects
-    drawPuzzleObjectsShowcase();
+    // Top section: only the current round's target object
+    drawCurrentTarget();
 
     // Middle prompt label
     ctx.save();
@@ -434,7 +413,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.fillText("MATCH THE SHADOW", canvas.width / 2, 247);
     ctx.restore();
 
-    // Bottom section: three separate clickable shadow options
+    // Bottom section: four separate clickable shadow options
     shadowOptions.forEach((option, index) => {
       drawShadowOptionCard(
         option,
@@ -530,7 +509,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Validate whether the currently selected shadow matches the star object
+  // Validate the selected shadow against the current round target.
   function checkAnswer() {
     if (selectedOptionIndex === null) {
       setStatusMessage("Please select a shadow first.", "status-warning");
@@ -545,11 +524,12 @@ document.addEventListener("DOMContentLoaded", () => {
         puzzleSolved = true;
         updateHud();
         triggerResetFlash(scoreDisplay);
+        nextPuzzleButton.classList.remove("hidden");
       }
       setStatusMessage("Correct! Great job!", "status-success");
       console.log(`SHADOW CODE: Correct shadow selected. Score: ${currentScore}`);
     } else {
-      setStatusMessage("Not quite! Try again.", "status-error");
+      setStatusMessage("Wrong answer! Try again!", "status-error");
       console.log(`SHADOW CODE: Wrong shadow selected. Score: ${currentScore}`);
     }
   }
@@ -569,7 +549,8 @@ document.addEventListener("DOMContentLoaded", () => {
     welcomeScreen,
     howToPlayScreen,
     levelSelectScreen,
-    gameScreen
+    gameScreen,
+    completionScreen
   ];
 
   // Show one screen view at a time and hide all others
@@ -583,16 +564,51 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Switch from the Main Menu (or Level 1) to the Game Screen
-  function startGame() {
-    currentLevel = 1;
-    currentScore = 0;
+  function triggerRoundTransition() {
+    canvasWrapper.classList.remove("round-transition");
+    void canvasWrapper.offsetWidth;
+    canvasWrapper.classList.add("round-transition");
+  }
+
+  function loadCurrentRound(animate = false) {
+    targetShapeId = puzzleRounds[currentRoundIndex];
     puzzleSolved = false;
     selectedOptionIndex = null;
-    showScreen(gameScreen);
+    hoveredOptionIndex = null;
+    nextPuzzleButton.classList.add("hidden");
+    clearStatusMessage();
     updateHud();
     drawPuzzleScene();
+    if (animate) {
+      triggerRoundTransition();
+    }
+  }
+
+  // Start or replay the four-round game.
+  function startGame() {
+    currentRoundIndex = 0;
+    currentScore = 0;
+    loadCurrentRound();
+    showScreen(gameScreen);
     console.log("SHADOW CODE: Game Screen opened.");
+  }
+
+  function showCompletionScreen() {
+    completionScore.textContent = String(currentScore);
+    completionCount.textContent = `${totalRounds} / ${totalRounds}`;
+    showScreen(completionScreen);
+  }
+
+  function nextPuzzle() {
+    if (!puzzleSolved) {
+      return;
+    }
+    if (currentRoundIndex + 1 >= totalRounds) {
+      showCompletionScreen();
+      return;
+    }
+    currentRoundIndex += 1;
+    loadCurrentRound(true);
   }
 
   // Open the How to Play Screen
@@ -609,13 +625,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Reset Level, Score, selection, and Canvas puzzle display without reloading the page
   function restartGame() {
-    currentLevel = 1;
+    currentRoundIndex = 0;
     currentScore = 0;
-    puzzleSolved = false;
-    selectedOptionIndex = null;
-    hoveredOptionIndex = null;
-    updateHud();
-    drawPuzzleScene();
+    loadCurrentRound();
 
     // Show clear visual confirmation that Restart worked
     triggerResetFlash(levelDisplay);
@@ -623,12 +635,12 @@ document.addEventListener("DOMContentLoaded", () => {
     triggerResetFlash(canvasWrapper);
 
     setStatusMessage(
-      "Game restarted! Level reset to 1 / 6 and Score reset to 0.",
+      "Game restarted! Round reset to 1 / 4 and Score reset to 0.",
       null,
       2500
     );
 
-    console.log("SHADOW CODE: Game layout restarted (Level 1 / 6, Score: 0).");
+    console.log("SHADOW CODE: Game restarted (Round 1 / 4, Score: 0).");
   }
 
   // Return to the Main Menu from any screen (Home or Back)
@@ -670,11 +682,20 @@ document.addEventListener("DOMContentLoaded", () => {
   if (checkButton) {
     checkButton.addEventListener("click", checkAnswer);
   }
+  if (nextPuzzleButton) {
+    nextPuzzleButton.addEventListener("click", nextPuzzle);
+  }
   if (restartButton) {
     restartButton.addEventListener("click", restartGame);
   }
   if (homeButton) {
     homeButton.addEventListener("click", goHome);
+  }
+  if (playAgainButton) {
+    playAgainButton.addEventListener("click", startGame);
+  }
+  if (completionHomeButton) {
+    completionHomeButton.addEventListener("click", goHome);
   }
 
   console.log("SHADOW CODE: Reusable puzzle objects and game systems loaded successfully.");

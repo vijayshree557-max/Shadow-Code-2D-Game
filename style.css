@@ -406,6 +406,8 @@ body {
   max-width: 800px;
   display: flex;
   justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
 .check-button {
@@ -436,6 +438,53 @@ body {
 .check-button:focus-visible {
   outline: 2px solid var(--blue-accent);
   outline-offset: 4px;
+}
+
+.next-puzzle-button {
+  background: linear-gradient(135deg, #6d28d9, #9333ea);
+}
+
+.completion-stats {
+  width: min(100%, 440px);
+  margin: 0 auto 1.75rem;
+  border-top: 1px solid rgba(167, 139, 250, 0.3);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.3);
+}
+
+.completion-stats p {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0.25rem;
+  color: var(--text-muted);
+}
+
+.completion-stats p + p {
+  border-top: 1px solid rgba(167, 139, 250, 0.18);
+}
+
+.completion-stats strong {
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.completion-actions {
+  gap: 0.75rem;
+}
+
+.round-transition {
+  animation: roundReveal 0.38s ease-out;
+}
+
+@keyframes roundReveal {
+  from {
+    opacity: 0.55;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .game-status {
