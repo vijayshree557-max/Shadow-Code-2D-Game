@@ -1,0 +1,205 @@
+/* Reset and base box model */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Dark purple and blue puzzle-game color palette */
+:root {
+  --bg-deep: #090b1a;
+  --bg-indigo: #141132;
+  --panel-bg: rgba(18, 20, 48, 0.88);
+  --purple-accent: #8b5cf6;
+  --purple-bright: #a78bfa;
+  --blue-accent: #38bdf8;
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --border-glow: rgba(139, 92, 246, 0.45);
+}
+
+body {
+  min-height: 100vh;
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--text-main);
+  background:
+    radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.22), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.18), transparent 45%),
+    linear-gradient(135deg, var(--bg-deep) 0%, var(--bg-indigo) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+/* Responsive centered container */
+.game-container {
+  width: 100%;
+  max-width: 840px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Utility class to toggle screens */
+.hidden {
+  display: none !important;
+}
+
+/* Welcome screen card */
+.welcome-screen {
+  width: 100%;
+  padding: clamp(2rem, 6vw, 4rem) clamp(1.5rem, 5vw, 3rem);
+  background: var(--panel-bg);
+  border: 1px solid var(--border-glow);
+  border-radius: 16px;
+  text-align: center;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.55),
+    0 0 32px rgba(139, 92, 246, 0.2);
+}
+
+.game-badge {
+  display: inline-block;
+  margin-bottom: 1rem;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--blue-accent);
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 999px;
+}
+
+.game-title {
+  font-size: clamp(2.2rem, 7vw, 4rem);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.1;
+  margin-bottom: 0.9rem;
+  background: linear-gradient(90deg, var(--purple-bright), var(--blue-accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 28px rgba(139, 92, 246, 0.25);
+}
+
+.game-subtitle {
+  font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+  color: var(--text-muted);
+  margin-bottom: 2.2rem;
+}
+
+/* Start Game button */
+.start-button {
+  padding: 0.9rem 2.4rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--purple-accent), #2563eb);
+  border: 1px solid rgba(167, 139, 250, 0.5);
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(56, 189, 248, 0.22);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.start-button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 12px 28px rgba(139, 92, 246, 0.38);
+}
+
+.start-button:active {
+  transform: translateY(0);
+}
+
+.start-button:focus-visible {
+  outline: 2px solid var(--blue-accent);
+  outline-offset: 4px;
+}
+
+/* Game area & responsive HTML5 Canvas */
+.game-screen {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.game-header {
+  width: 100%;
+  max-width: 800px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+  background: var(--panel-bg);
+  border: 1px solid var(--border-glow);
+  border-radius: 12px;
+}
+
+.game-header-title {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--purple-bright);
+}
+
+.home-button {
+  padding: 0.5rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-main);
+  background: linear-gradient(135deg, #4c1d95, #1d4ed8);
+  border: 1px solid rgba(167, 139, 250, 0.55);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+.home-button:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+  box-shadow: 0 6px 18px rgba(139, 92, 246, 0.35);
+}
+
+.home-button:active {
+  transform: translateY(0);
+}
+
+.home-button:focus-visible {
+  outline: 2px solid var(--blue-accent);
+  outline-offset: 3px;
+}
+
+#game-canvas {
+  width: 100%;
+  max-width: 800px;
+  aspect-ratio: 16 / 10;
+  height: auto;
+  display: block;
+  background: linear-gradient(135deg, #1a0b2e 0%, #2e1065 55%, #172554 100%);
+  border: 3px solid var(--purple-bright);
+  border-radius: 14px;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.6),
+    0 0 28px rgba(139, 92, 246, 0.35);
+}
+
+/* Small-screen adjustments */
+@media (max-width: 480px) {
+  .start-button {
+    width: 100%;
+    padding: 0.9rem 1.5rem;
+  }
+}

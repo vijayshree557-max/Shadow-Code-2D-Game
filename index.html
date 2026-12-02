@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHADOW CODE</title>
+  <!-- Connect the CSS stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="game-container">
+    <!-- Welcome Screen -->
+    <section id="welcome-screen" class="welcome-screen" aria-label="Welcome Screen">
+      <p class="game-badge">2D Puzzle Game</p>
+      <h1 class="game-title">SHADOW CODE</h1>
+      <p class="game-subtitle">Decode the darkness. Solve every shadow.</p>
+      <button id="start-button" class="start-button" type="button">
+        Start Game
+      </button>
+    </section>
+
+    <!-- HTML5 Canvas Game Area (hidden until Start Game is clicked) -->
+    <section id="game-screen" class="game-screen hidden" aria-label="Game Area">
+      <div class="game-header">
+        <span class="game-header-title">SHADOW CODE</span>
+        <button id="home-button" class="home-button" type="button">
+          Home
+        </button>
+      </div>
+      <canvas id="game-canvas" width="800" height="500">
+        Your browser does not support the HTML5 Canvas element.
+      </canvas>
+    </section>
+  </main>
+
+  <!-- Connect the JavaScript file -->
+  <script src="script.js"></script>
+</body>
+</html>
