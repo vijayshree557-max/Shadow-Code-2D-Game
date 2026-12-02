@@ -42,12 +42,25 @@ document.addEventListener("DOMContentLoaded", () => {
   // Get the 2D drawing context from the HTML5 Canvas
   const ctx = canvas.getContext("2d");
 
-  // Layout definitions for the three clickable shadow options below the puzzle objects
-  const shadowOptions = [
-    { id: "triangle", label: "OPTION 1", x: 57, y: 268, width: 210, height: 192 },
-    { id: "star", label: "OPTION 2", x: 295, y: 268, width: 210, height: 192 },
-    { id: "hexagon", label: "OPTION 3", x: 533, y: 268, width: 210, height: 192 }
-  ];
+  // Layout definitions for the clickable shadow options below the puzzle objects
+  let shadowOptions = [];
+  function generateShadowOptions() {
+    const cardWidth = 168;
+    const sidePadding = 40;
+    const optionCount = puzzleObjects.length;
+    const gap = optionCount > 1
+      ? (canvas.width - sidePadding * 2 - cardWidth * optionCount) / (optionCount - 1)
+      : 0;
+    const startX = sidePadding;
+    shadowOptions = puzzleObjects.map((obj, i) => ({
+      id: obj.id,
+      label: `OPTION ${i + 1}`,
+      x: startX + i * (cardWidth + gap),
+      y: 268,
+      width: cardWidth,
+      height: 192
+    }));
+  }
 
   // Update the Level and Score displays in the game header
   function updateHud() {
@@ -623,6 +636,9 @@ document.addEventListener("DOMContentLoaded", () => {
     showScreen(welcomeScreen);
     console.log("SHADOW CODE: Returned to Main Menu.");
   }
+
+  // Initialize shadow options before the first render
+  generateShadowOptions();
 
   // Initialize HUD, Canvas puzzle display, and Main Menu view, then attach listeners
   updateHud();
