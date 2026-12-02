@@ -9,13 +9,79 @@
 </head>
 <body>
   <main class="game-container">
-    <!-- Welcome Screen -->
-    <section id="welcome-screen" class="welcome-screen" aria-label="Welcome Screen">
+    <!-- Main Menu / Welcome Screen -->
+    <section id="welcome-screen" class="welcome-screen menu-panel" aria-label="Main Menu">
       <p class="game-badge">2D Puzzle Game</p>
       <h1 class="game-title">SHADOW CODE</h1>
       <p class="game-subtitle">Decode the darkness. Solve every shadow.</p>
-      <button id="start-button" class="start-button" type="button">
-        Start Game
+      <div class="menu-buttons">
+        <button id="start-button" class="start-button" type="button">
+          Start Game
+        </button>
+        <div class="menu-sub-buttons">
+          <button id="how-to-play-button" class="menu-secondary-button" type="button">
+            How to Play
+          </button>
+          <button id="levels-button" class="menu-secondary-button" type="button">
+            Levels
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- How to Play Screen (hidden until How to Play is clicked) -->
+    <section id="how-to-play-screen" class="menu-panel hidden" aria-label="How to Play Screen">
+      <p class="game-badge">Guide</p>
+      <h2 class="panel-title">How to Play</h2>
+      <ol class="how-to-play-list">
+        <li>Look closely at the colourful object shown at the top of the puzzle board.</li>
+        <li>Compare it against the three dark shadow options below.</li>
+        <li>Click a shadow option to highlight your choice with a purple border.</li>
+        <li>Click <strong>Check Answer</strong> to verify your match and earn <strong>10 points</strong>.</li>
+      </ol>
+      <button id="how-to-play-back-button" class="menu-secondary-button back-button" type="button">
+        Back
+      </button>
+    </section>
+
+    <!-- Level Selection Screen (hidden until Levels is clicked) -->
+    <section id="level-select-screen" class="menu-panel hidden" aria-label="Level Selection Screen">
+      <p class="game-badge">Stages</p>
+      <h2 class="panel-title">Select Level</h2>
+      <div class="level-grid">
+        <button id="level-1-button" class="level-card level-unlocked" data-level="1" type="button">
+          <span class="level-number">Level 1</span>
+          <span class="level-name">Star Shadow</span>
+          <span class="level-tag">Play</span>
+        </button>
+        <button class="level-card level-locked" data-level="2" type="button" disabled>
+          <span class="level-number">Level 2</span>
+          <span class="level-name">Locked</span>
+          <span class="level-tag">Coming Soon</span>
+        </button>
+        <button class="level-card level-locked" data-level="3" type="button" disabled>
+          <span class="level-number">Level 3</span>
+          <span class="level-name">Locked</span>
+          <span class="level-tag">Coming Soon</span>
+        </button>
+        <button class="level-card level-locked" data-level="4" type="button" disabled>
+          <span class="level-number">Level 4</span>
+          <span class="level-name">Locked</span>
+          <span class="level-tag">Coming Soon</span>
+        </button>
+        <button class="level-card level-locked" data-level="5" type="button" disabled>
+          <span class="level-number">Level 5</span>
+          <span class="level-name">Locked</span>
+          <span class="level-tag">Coming Soon</span>
+        </button>
+        <button class="level-card level-locked" data-level="6" type="button" disabled>
+          <span class="level-number">Level 6</span>
+          <span class="level-name">Locked</span>
+          <span class="level-tag">Coming Soon</span>
+        </button>
+      </div>
+      <button id="levels-back-button" class="menu-secondary-button back-button" type="button">
+        Back
       </button>
     </section>
 

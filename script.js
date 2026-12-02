@@ -4,8 +4,17 @@
 document.addEventListener("DOMContentLoaded", () => {
   // Get references to the DOM elements
   const welcomeScreen = document.getElementById("welcome-screen");
+  const howToPlayScreen = document.getElementById("how-to-play-screen");
+  const levelSelectScreen = document.getElementById("level-select-screen");
   const gameScreen = document.getElementById("game-screen");
+
   const startButton = document.getElementById("start-button");
+  const howToPlayButton = document.getElementById("how-to-play-button");
+  const levelsButton = document.getElementById("levels-button");
+  const howToPlayBackButton = document.getElementById("how-to-play-back-button");
+  const levelsBackButton = document.getElementById("levels-back-button");
+  const level1Button = document.getElementById("level-1-button");
+
   const checkButton = document.getElementById("check-button");
   const restartButton = document.getElementById("restart-button");
   const homeButton = document.getElementById("home-button");
@@ -15,11 +24,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const canvasWrapper = document.querySelector(".canvas-wrapper");
   const canvas = document.getElementById("game-canvas");
 
-  // Phase 5 answer validation state (no score updates or level progression yet)
+  // Phase 6 score system state (no new levels or timers yet)
   const totalLevels = 6;
   const targetShapeId = "star";
+  const pointsPerCorrect = 10;
   let currentLevel = 1;
   let currentScore = 0;
+  let puzzleSolved = false;
   let selectedOptionIndex = null;
   let hoveredOptionIndex = null;
   let statusTimeoutId = null;
@@ -432,11 +443,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const selectedOption = shadowOptions[selectedOptionIndex];
     if (selectedOption.id === targetShapeId) {
+      if (!puzzleSolved) {
+        currentScore += pointsPerCorrect;
+        puzzleSolved = true;
+        updateHud();
+        triggerResetFlash(scoreDisplay);
+      }
       setStatusMessage("Correct! Great job!", "status-success");
-      console.log("SHADOW CODE: Correct shadow selected.");
+      console.log(`SHADOW CODE: Correct shadow selected. Score: ${currentScore}`);
     } else {
       setStatusMessage("Not quite! Try again.", "status-error");
-      console.log("SHADOW CODE: Wrong shadow selected.");
+      console.log(`SHADOW CODE: Wrong shadow selected. Score: ${currentScore}`);
     }
   }
 
@@ -450,22 +467,54 @@ document.addEventListener("DOMContentLoaded", () => {
     element.classList.add("reset-flash");
   }
 
-  // Switch from the welcome screen to the game area
-  function startGame() {
-    selectedOptionIndex = null;
-    hoveredOptionIndex = null;
-    welcomeScreen.classList.add("hidden");
-    gameScreen.classList.remove("hidden");
+  // All top-level screen views for clean single-view navigation
+  const allScreens = [
+    welcomeScreen,
+    howToPlayScreen,
+    levelSelectScreen,
+    gameScreen
+  ];
+
+  // Show one screen view at a time and hide all others
+  function showScreen(targetScreen) {
     clearStatusMessage();
+    hoveredOptionIndex = null;
+    allScreens.forEach((screen) => {
+      if (screen) {
+        screen.classList.toggle("hidden", screen !== targetScreen);
+      }
+    });
+  }
+
+  // Switch from the Main Menu (or Level 1) to the Game Screen
+  function startGame() {
+    currentLevel = 1;
+    currentScore = 0;
+    puzzleSolved = false;
+    selectedOptionIndex = null;
+    showScreen(gameScreen);
     updateHud();
     drawPuzzleScene();
-    console.log("SHADOW CODE: Puzzle scene opened.");
+    console.log("SHADOW CODE: Game Screen opened.");
+  }
+
+  // Open the How to Play Screen
+  function openHowToPlay() {
+    showScreen(howToPlayScreen);
+    console.log("SHADOW CODE: How to Play Screen opened.");
+  }
+
+  // Open the Level Selection Screen
+  function openLevelSelect() {
+    showScreen(levelSelectScreen);
+    console.log("SHADOW CODE: Level Selection Screen opened.");
   }
 
   // Reset Level, Score, selection, and Canvas puzzle display without reloading the page
   function restartGame() {
     currentLevel = 1;
     currentScore = 0;
+    puzzleSolved = false;
     selectedOptionIndex = null;
     hoveredOptionIndex = null;
     updateHud();
@@ -485,23 +534,38 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log("SHADOW CODE: Game layout restarted (Level 1 / 6, Score: 0).");
   }
 
-  // Return from the game area to the main menu
+  // Return to the Main Menu from any screen (Home or Back)
   function goHome() {
-    clearStatusMessage();
-    hoveredOptionIndex = null;
-    gameScreen.classList.add("hidden");
-    welcomeScreen.classList.remove("hidden");
-    console.log("SHADOW CODE: Returned to main menu.");
+    showScreen(welcomeScreen);
+    console.log("SHADOW CODE: Returned to Main Menu.");
   }
 
-  // Initialize HUD and Canvas puzzle display, then attach listeners
+  // Initialize HUD, Canvas puzzle display, and Main Menu view, then attach listeners
   updateHud();
   drawPuzzleScene();
+  showScreen(welcomeScreen);
+
   canvas.addEventListener("click", handleCanvasClick);
   canvas.addEventListener("mousemove", handleCanvasMouseMove);
   canvas.addEventListener("mouseleave", handleCanvasMouseLeave);
+
   if (startButton) {
     startButton.addEventListener("click", startGame);
+  }
+  if (howToPlayButton) {
+    howToPlayButton.addEventListener("click", openHowToPlay);
+  }
+  if (levelsButton) {
+    levelsButton.addEventListener("click", openLevelSelect);
+  }
+  if (howToPlayBackButton) {
+    howToPlayBackButton.addEventListener("click", goHome);
+  }
+  if (levelsBackButton) {
+    levelsBackButton.addEventListener("click", goHome);
+  }
+  if (level1Button) {
+    level1Button.addEventListener("click", startGame);
   }
   if (checkButton) {
     checkButton.addEventListener("click", checkAnswer);
@@ -513,5 +577,5 @@ document.addEventListener("DOMContentLoaded", () => {
     homeButton.addEventListener("click", goHome);
   }
 
-  console.log("SHADOW CODE: Phase 5 answer validation loaded successfully.");
+  console.log("SHADOW CODE: Game navigation and Phase 6 score system loaded successfully.");
 });

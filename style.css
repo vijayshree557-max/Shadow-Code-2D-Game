@@ -48,7 +48,8 @@ body {
   display: none !important;
 }
 
-/* Welcome screen card */
+/* Menu & panel cards (Main Menu, How to Play, Level Selection) */
+.menu-panel,
 .welcome-screen {
   width: 100%;
   padding: clamp(2rem, 6vw, 4rem) clamp(1.5rem, 5vw, 3rem);
@@ -59,6 +60,17 @@ body {
   box-shadow:
     0 20px 50px rgba(0, 0, 0, 0.55),
     0 0 32px rgba(139, 92, 246, 0.2);
+}
+
+.panel-title {
+  font-size: clamp(1.6rem, 4.5vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  margin-bottom: 1.5rem;
+  background: linear-gradient(90deg, var(--purple-bright), var(--blue-accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .game-badge {
@@ -123,6 +135,151 @@ body {
 .start-button:focus-visible {
   outline: 2px solid var(--blue-accent);
   outline-offset: 4px;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.menu-sub-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.menu-secondary-button {
+  padding: 0.72rem 1.6rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-main);
+  background: rgba(139, 92, 246, 0.18);
+  border: 1px solid rgba(167, 139, 250, 0.5);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.menu-secondary-button:hover {
+  transform: translateY(-2px);
+  background: rgba(139, 92, 246, 0.32);
+  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.28);
+}
+
+.menu-secondary-button:active {
+  transform: translateY(0);
+}
+
+.menu-secondary-button:focus-visible {
+  outline: 2px solid var(--blue-accent);
+  outline-offset: 4px;
+}
+
+.back-button {
+  margin-top: 1.75rem;
+  min-width: 140px;
+}
+
+/* How to Play list */
+.how-to-play-list {
+  max-width: 520px;
+  margin: 0 auto;
+  padding-left: 1.25rem;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  color: var(--text-main);
+  line-height: 1.55;
+  font-size: clamp(0.95rem, 2.3vw, 1.05rem);
+}
+
+.how-to-play-list li::marker {
+  color: var(--blue-accent);
+  font-weight: 700;
+}
+
+/* Level Selection grid */
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.level-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1.1rem 0.75rem;
+  border-radius: 12px;
+  color: var(--text-main);
+  font-family: inherit;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.level-unlocked {
+  background: linear-gradient(145deg, rgba(139, 92, 246, 0.28), rgba(37, 99, 235, 0.28));
+  border: 2px solid var(--purple-bright);
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(139, 92, 246, 0.25);
+}
+
+.level-unlocked:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+  box-shadow: 0 12px 26px rgba(56, 189, 248, 0.28);
+}
+
+.level-unlocked:focus-visible {
+  outline: 2px solid var(--blue-accent);
+  outline-offset: 3px;
+}
+
+.level-locked {
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px dashed rgba(148, 163, 184, 0.35);
+  color: var(--text-muted);
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.level-number {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.level-name {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.level-unlocked .level-name {
+  color: var(--text-main);
+}
+
+.level-tag {
+  margin-top: 0.25rem;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  color: var(--blue-accent);
+}
+
+.level-locked .level-tag {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-muted);
 }
 
 /* Game area & responsive HTML5 Canvas */
@@ -356,5 +513,20 @@ body {
 
   .check-button {
     width: 100%;
+  }
+
+  .menu-buttons,
+  .menu-sub-buttons {
+    width: 100%;
+  }
+
+  .menu-sub-buttons .menu-secondary-button {
+    flex: 1;
+    padding: 0.72rem 1rem;
+  }
+
+  .level-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
   }
 }
