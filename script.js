@@ -47,17 +47,25 @@ document.addEventListener("DOMContentLoaded", () => {
   // Get the 2D drawing context from the HTML5 Canvas
   const ctx = canvas.getContext("2d");
 
-  // Layout definitions for the clickable shadow options below the puzzle objects
+  // Layout definitions for the clickable shadow options below the current target
   let shadowOptions = [];
   function generateShadowOptions() {
     const cardWidth = 168;
     const sidePadding = 40;
-    const optionCount = puzzleObjects.length;
+    const shuffledObjects = [...puzzleObjects];
+    for (let index = shuffledObjects.length - 1; index > 0; index -= 1) {
+      const randomIndex = Math.floor(Math.random() * (index + 1));
+      [shuffledObjects[index], shuffledObjects[randomIndex]] = [
+        shuffledObjects[randomIndex],
+        shuffledObjects[index]
+      ];
+    }
+    const optionCount = shuffledObjects.length;
     const gap = optionCount > 1
       ? (canvas.width - sidePadding * 2 - cardWidth * optionCount) / (optionCount - 1)
       : 0;
     const startX = sidePadding;
-    shadowOptions = puzzleObjects.map((obj, i) => ({
+    shadowOptions = shuffledObjects.map((obj, i) => ({
       id: obj.id,
       label: `OPTION ${i + 1}`,
       x: startX + i * (cardWidth + gap),
@@ -180,6 +188,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Each object in the registry defines one reusable puzzle round.
   const puzzleRounds = puzzleObjects.map((puzzleObject) => puzzleObject.id);
   const totalRounds = puzzleRounds.length;
+  const completedRounds = new Set();
   targetShapeId = puzzleRounds[currentRoundIndex];
 
   // Look up a puzzle object definition by its id
@@ -270,7 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.restore();
   }
 
-  // Draw one clickable shadow option card below the star object
+  // Draw one clickable shadow option card below the current target
   function drawShadowOptionCard(option, isSelected, isHovered) {
     const centerX = option.x + option.width / 2;
     const shapeCenterY = option.y + 84;
@@ -520,10 +529,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const selectedOption = shadowOptions[selectedOptionIndex];
     if (selectedOption.id === targetShapeId) {
       if (!puzzleSolved) {
-        currentScore += pointsPerCorrect;
         puzzleSolved = true;
-        updateHud();
-        triggerResetFlash(scoreDisplay);
+        if (!completedRounds.has(currentRoundIndex)) {
+          completedRounds.add(currentRoundIndex);
+          currentScore += pointsPerCorrect;
+          updateHud();
+          triggerResetFlash(scoreDisplay);
+        }
         nextPuzzleButton.classList.remove("hidden");
       }
       setStatusMessage("Correct! Great job!", "status-success");
@@ -572,11 +584,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function loadCurrentRound(animate = false) {
     targetShapeId = puzzleRounds[currentRoundIndex];
-    puzzleSolved = false;
+    puzzleSolved = completedRounds.has(currentRoundIndex);
     selectedOptionIndex = null;
     hoveredOptionIndex = null;
-    nextPuzzleButton.classList.add("hidden");
+    nextPuzzleButton.classList.toggle("hidden", !puzzleSolved);
     clearStatusMessage();
+    generateShadowOptions();
     updateHud();
     drawPuzzleScene();
     if (animate) {
@@ -588,14 +601,15 @@ document.addEventListener("DOMContentLoaded", () => {
   function startGame() {
     currentRoundIndex = 0;
     currentScore = 0;
+    completedRounds.clear();
     loadCurrentRound();
     showScreen(gameScreen);
     console.log("SHADOW CODE: Game Screen opened.");
   }
 
   function showCompletionScreen() {
-    completionScore.textContent = String(currentScore);
-    completionCount.textContent = `${totalRounds} / ${totalRounds}`;
+    completionScore.textContent = `${currentScore} / ${totalRounds * pointsPerCorrect}`;
+    completionCount.textContent = `${completedRounds.size} / ${totalRounds}`;
     showScreen(completionScreen);
   }
 
@@ -623,10 +637,8 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log("SHADOW CODE: Level Selection Screen opened.");
   }
 
-  // Reset Level, Score, selection, and Canvas puzzle display without reloading the page
+  // Restart the active round without clearing the overall score or completed rounds
   function restartGame() {
-    currentRoundIndex = 0;
-    currentScore = 0;
     loadCurrentRound();
 
     // Show clear visual confirmation that Restart worked
@@ -635,12 +647,12 @@ document.addEventListener("DOMContentLoaded", () => {
     triggerResetFlash(canvasWrapper);
 
     setStatusMessage(
-      "Game restarted! Round reset to 1 / 4 and Score reset to 0.",
+      `Round ${currentRoundIndex + 1} restarted. Score preserved: ${currentScore}.`,
       null,
       2500
     );
 
-    console.log("SHADOW CODE: Game restarted (Round 1 / 4, Score: 0).");
+    console.log(`SHADOW CODE: Round ${currentRoundIndex + 1} restarted. Score: ${currentScore}.`);
   }
 
   // Return to the Main Menu from any screen (Home or Back)
