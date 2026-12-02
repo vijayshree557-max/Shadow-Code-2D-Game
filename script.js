@@ -1,5 +1,12 @@
 "use strict";
 
+function getShadowCodeStarRating(score) {
+  if (score >= 40) return 3;
+  if (score >= 30) return 2;
+  if (score >= 20) return 1;
+  return 0;
+}
+
 // Wait until the HTML document has finished loading
 document.addEventListener("DOMContentLoaded", () => {
   // Get references to the DOM elements
@@ -26,6 +33,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const scoreDisplay = document.getElementById("score-display");
   const completionScore = document.getElementById("completion-score");
   const completionCount = document.getElementById("completion-count");
+  const completionStars = document.getElementById("completion-stars");
+  const starRatingLabel = document.getElementById("star-rating-label");
+  const achievementList = document.getElementById("achievement-list");
+  const achievementNotification = document.getElementById("achievement-notification");
   const gameStatus = document.getElementById("game-status");
   const canvasWrapper = document.querySelector(".canvas-wrapper");
   const canvas = document.getElementById("game-canvas");
@@ -189,6 +200,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const puzzleRounds = puzzleObjects.map((puzzleObject) => puzzleObject.id);
   const totalRounds = puzzleRounds.length;
   const completedRounds = new Set();
+  const achievementDefinitions = [
+    { id: "first-victory", name: "First Victory", description: "Complete your first puzzle.", icon: "1" },
+    { id: "perfect-match", name: "Perfect Match", description: "Match a target with its shadow.", icon: "\u2713" },
+    { id: "puzzle-master", name: "Puzzle Master", description: "Complete all four rounds.", icon: "\u2726" },
+    { id: "perfect-score", name: "Perfect Score", description: "Earn all 40 points.", icon: "40" }
+  ];
+  const achievementStorageKey = "shadow-code-unlocked-achievements-v1";
+  const unlockedAchievementIds = loadUnlockedAchievementIds();
+  const achievementNotificationQueue = [];
+  let achievementNotificationTimeout = null;
   targetShapeId = puzzleRounds[currentRoundIndex];
 
   // Look up a puzzle object definition by its id
@@ -518,6 +539,101 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function loadUnlockedAchievementIds() {
+    try {
+      const savedIds = JSON.parse(localStorage.getItem(achievementStorageKey) || "[]");
+      if (!Array.isArray(savedIds)) {
+        return new Set();
+      }
+      return new Set(
+        savedIds.filter((id) => achievementDefinitions.some((achievement) => achievement.id === id))
+      );
+    } catch (error) {
+      console.warn("SHADOW CODE: Could not load saved achievements.", error);
+      return new Set();
+    }
+  }
+
+  function saveUnlockedAchievementIds() {
+    try {
+      localStorage.setItem(achievementStorageKey, JSON.stringify([...unlockedAchievementIds]));
+    } catch (error) {
+      console.warn("SHADOW CODE: Could not save achievements.", error);
+    }
+  }
+
+  function showNextAchievementNotification() {
+    if (achievementNotificationTimeout !== null) {
+      return;
+    }
+
+    const achievement = achievementNotificationQueue.shift();
+    if (!achievement) {
+      achievementNotification.classList.add("hidden");
+      return;
+    }
+
+    achievementNotification.textContent = `Achievement unlocked: ${achievement.name}`;
+    achievementNotification.classList.remove("hidden", "achievement-notification-show");
+    void achievementNotification.offsetWidth;
+    achievementNotification.classList.add("achievement-notification-show");
+    achievementNotificationTimeout = setTimeout(() => {
+      achievementNotification.classList.remove("achievement-notification-show");
+      achievementNotificationTimeout = null;
+      showNextAchievementNotification();
+    }, 2600);
+  }
+
+  function unlockAchievement(achievementId) {
+    const achievement = achievementDefinitions.find((item) => item.id === achievementId);
+    if (!achievement || unlockedAchievementIds.has(achievementId)) {
+      return;
+    }
+
+    unlockedAchievementIds.add(achievementId);
+    saveUnlockedAchievementIds();
+    achievementNotificationQueue.push(achievement);
+    showNextAchievementNotification();
+  }
+
+  function renderAchievementRewards() {
+    achievementList.replaceChildren();
+    achievementDefinitions.forEach((achievement) => {
+      const unlocked = unlockedAchievementIds.has(achievement.id);
+      const card = document.createElement("article");
+      card.className = `achievement-card${unlocked ? " is-unlocked" : ""}`;
+
+      const icon = document.createElement("span");
+      icon.className = "achievement-icon";
+      icon.textContent = achievement.icon;
+      icon.setAttribute("aria-hidden", "true");
+
+      const copy = document.createElement("div");
+      copy.className = "achievement-copy";
+      const name = document.createElement("strong");
+      name.textContent = achievement.name;
+      const description = document.createElement("span");
+      description.textContent = achievement.description;
+      copy.append(name, description);
+
+      const status = document.createElement("span");
+      status.className = "achievement-status";
+      status.textContent = unlocked ? "Unlocked" : "Locked";
+      card.append(icon, copy, status);
+      achievementList.append(card);
+    });
+  }
+
+  function renderStarRating(starCount) {
+    const stars = [...completionStars.querySelectorAll(".completion-star")];
+    stars.forEach((star, index) => {
+      star.classList.toggle("is-earned", index < starCount);
+      star.style.setProperty("--star-index", index);
+    });
+    completionStars.setAttribute("aria-label", `${starCount} ${starCount === 1 ? "star" : "stars"} earned`);
+    starRatingLabel.textContent = `${starCount} ${starCount === 1 ? "Star" : "Stars"}`;
+  }
+
   // Validate the selected shadow against the current round target.
   function checkAnswer() {
     if (selectedOptionIndex === null) {
@@ -531,11 +647,16 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!puzzleSolved) {
         puzzleSolved = true;
         if (!completedRounds.has(currentRoundIndex)) {
+          const isFirstCompletedPuzzle = completedRounds.size === 0;
           completedRounds.add(currentRoundIndex);
           currentScore += pointsPerCorrect;
           updateHud();
           triggerResetFlash(scoreDisplay);
+          if (isFirstCompletedPuzzle) {
+            unlockAchievement("first-victory");
+          }
         }
+        unlockAchievement("perfect-match");
         nextPuzzleButton.classList.remove("hidden");
       }
       setStatusMessage("Correct! Great job!", "status-success");
@@ -610,7 +731,18 @@ document.addEventListener("DOMContentLoaded", () => {
   function showCompletionScreen() {
     completionScore.textContent = `${currentScore} / ${totalRounds * pointsPerCorrect}`;
     completionCount.textContent = `${completedRounds.size} / ${totalRounds}`;
+    renderStarRating(getShadowCodeStarRating(currentScore));
+    if (completedRounds.size === totalRounds) {
+      unlockAchievement("puzzle-master");
+    }
+    if (currentScore === totalRounds * pointsPerCorrect) {
+      unlockAchievement("perfect-score");
+    }
+    renderAchievementRewards();
     showScreen(completionScreen);
+    completionScreen.classList.remove("results-enter");
+    void completionScreen.offsetWidth;
+    completionScreen.classList.add("results-enter");
   }
 
   function nextPuzzle() {

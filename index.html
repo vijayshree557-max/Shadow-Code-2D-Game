@@ -133,14 +133,30 @@
       <h2 class="panel-title">Congratulations!</h2>
       <p class="game-subtitle">You completed all puzzles!</p>
       <div class="completion-stats">
-        <p><span>Final score</span><strong id="completion-score">0 / 40</strong></p>
-        <p><span>Puzzles completed</span><strong id="completion-count">0 / 4</strong></p>
+        <p><span>Final Score</span><strong id="completion-score">0 / 40</strong></p>
+        <p><span>Completed Puzzles</span><strong id="completion-count">0 / 4</strong></p>
       </div>
+      <section class="earned-stars-section" aria-labelledby="earned-stars-heading">
+        <h3 id="earned-stars-heading" class="rewards-heading">Earned Stars</h3>
+        <div id="completion-stars" class="completion-stars" role="img" aria-label="0 stars earned">
+          <span class="completion-star" aria-hidden="true">&#9733;</span>
+          <span class="completion-star" aria-hidden="true">&#9733;</span>
+          <span class="completion-star" aria-hidden="true">&#9733;</span>
+        </div>
+        <p id="star-rating-label" class="star-rating-label">0 Stars</p>
+      </section>
+      <section class="achievement-rewards" aria-labelledby="achievement-rewards-heading">
+        <h3 id="achievement-rewards-heading" class="rewards-heading">Rewards</h3>
+        <p class="achievement-section-label">Unlocked Achievements</p>
+        <div id="achievement-list" class="achievement-list"></div>
+      </section>
       <div class="menu-buttons completion-actions">
         <button id="play-again-button" class="start-button" type="button">Play Again</button>
         <button id="completion-home-button" class="menu-secondary-button" type="button">Home</button>
       </div>
     </section>
+
+    <div id="achievement-notification" class="achievement-notification hidden" role="status" aria-live="polite"></div>
   </main>
 
   <!-- Connect the JavaScript file -->
