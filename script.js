@@ -14,10 +14,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const canvasWrapper = document.querySelector(".canvas-wrapper");
   const canvas = document.getElementById("game-canvas");
 
-  // Phase 3 puzzle display state (no drag-and-drop, matching, or scoring gameplay yet)
+  // Phase 4 shadow selection state (no answer validation, scoring, or level progression yet)
   const totalLevels = 6;
   let currentLevel = 1;
   let currentScore = 0;
+  let selectedOptionIndex = null;
+  let hoveredOptionIndex = null;
   let statusTimeoutId = null;
 
   // Ensure the Canvas has proper internal dimensions
@@ -26,6 +28,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Get the 2D drawing context from the HTML5 Canvas
   const ctx = canvas.getContext("2d");
+
+  // Layout definitions for the three clickable shadow options below the star object
+  const shadowOptions = [
+    { id: "triangle", label: "OPTION 1", x: 57, y: 272, width: 210, height: 190 },
+    { id: "star", label: "OPTION 2", x: 295, y: 272, width: 210, height: 190 },
+    { id: "hexagon", label: "OPTION 3", x: 533, y: 272, width: 210, height: 190 }
+  ];
 
   // Update the Level and Score displays in the game header
   function updateHud() {
@@ -48,7 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.closePath();
   }
 
-  // Trace a 5-point star path so both the object and its shadow share the exact shape
+  // Trace a 5-point star path
   function traceStarPath(cx, cy, outerRadius, innerRadius, points) {
     const step = Math.PI / points;
     let angle = -Math.PI / 2;
@@ -69,45 +78,79 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.closePath();
   }
 
-  // Draw one puzzle card container with a top label
-  function drawPuzzleCard(x, y, width, height, label, options) {
-    ctx.save();
-    traceRoundedRect(x, y, width, height, 18);
-    ctx.fillStyle = options.fillStyle;
-    ctx.fill();
+  // Trace a regular polygon path (used for Triangle and Hexagon shadow options)
+  function tracePolygonPath(cx, cy, radius, sides) {
+    const step = (Math.PI * 2) / sides;
+    let angle = -Math.PI / 2;
 
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = options.strokeStyle;
-    if (options.dashed) {
-      ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    for (let i = 0; i < sides; i += 1) {
+      const x = cx + Math.cos(angle) * radius;
+      const y = cy + Math.sin(angle) * radius;
+
+      if (i === 0) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
+      }
+      angle += step;
     }
-    ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.closePath();
+  }
 
-    // Label header badge inside each card
+  // Trace the requested silhouette shape at (cx, cy)
+  function traceShapeById(shapeId, cx, cy) {
+    if (shapeId === "star") {
+      traceStarPath(cx, cy, 56, 25, 5);
+    } else if (shapeId === "triangle") {
+      tracePolygonPath(cx, cy + 10, 58, 3);
+    } else if (shapeId === "hexagon") {
+      tracePolygonPath(cx, cy, 54, 6);
+    }
+  }
+
+  // Draw the colourful Star object card at the top center
+  function drawObjectSection() {
+    const cardX = 210;
+    const cardY = 34;
+    const cardWidth = 380;
+    const cardHeight = 196;
+    const centerX = cardX + cardWidth / 2;
+
+    ctx.save();
+    traceRoundedRect(cardX, cardY, cardWidth, cardHeight, 16);
+    ctx.fillStyle = "rgba(30, 27, 75, 0.75)";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+    ctx.stroke();
+
+    // "OBJECT" label
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = options.labelColor;
-    ctx.font = options.labelFont;
-    ctx.fillText(label, x + width / 2, y + 38);
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = 'bold 20px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText("OBJECT", centerX, cardY + 24);
 
-    // Subtle divider line under the label
+    // Divider line
     ctx.beginPath();
-    ctx.moveTo(x + 28, y + 64);
-    ctx.lineTo(x + width - 28, y + 64);
+    ctx.moveTo(cardX + 36, cardY + 42);
+    ctx.lineTo(cardX + cardWidth - 36, cardY + 42);
     ctx.strokeStyle = "rgba(167, 139, 250, 0.25)";
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.restore();
+
+    drawStarObject(centerX, 146, 62, 28);
   }
 
-  // Draw the colourful Star object on the left side
+  // Draw the colourful Star object
   function drawStarObject(cx, cy, outerRadius, innerRadius) {
     ctx.save();
 
     // Soft warm glow behind the star
     ctx.shadowColor = "rgba(251, 191, 36, 0.55)";
-    ctx.shadowBlur = 24;
+    ctx.shadowBlur = 22;
 
     // Bright gold-to-coral gradient fill
     const starGradient = ctx.createLinearGradient(
@@ -126,11 +169,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Crisp bright outline
     ctx.shadowBlur = 0;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3.5;
     ctx.strokeStyle = "#fef08a";
     ctx.stroke();
 
-    // Subtle inner highlight star for extra polish
+    // Subtle inner highlight star
     traceStarPath(cx, cy, outerRadius * 0.55, innerRadius * 0.55, 5);
     ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
     ctx.fill();
@@ -138,40 +181,101 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.restore();
   }
 
-  // Draw the dark shadow silhouette of the same Star on the right side
-  function drawStarShadow(cx, cy, outerRadius, innerRadius) {
+  // Draw one clickable shadow option card below the star object
+  function drawShadowOptionCard(option, isSelected, isHovered) {
+    const centerX = option.x + option.width / 2;
+    const shapeCenterY = option.y + 84;
+
     ctx.save();
 
-    // Soft purple backlight halo so the dark silhouette stands out clearly
-    const spotlight = ctx.createRadialGradient(cx, cy, 18, cx, cy, outerRadius + 36);
-    spotlight.addColorStop(0, "rgba(167, 139, 250, 0.32)");
-    spotlight.addColorStop(0.7, "rgba(56, 189, 248, 0.12)");
+    // Card background & selection/hover border
+    traceRoundedRect(option.x, option.y, option.width, option.height, 16);
+
+    if (isSelected) {
+      ctx.shadowColor = "rgba(168, 85, 247, 0.9)";
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = "rgba(126, 34, 206, 0.45)";
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#c084fc";
+      ctx.stroke();
+
+      // Inner accent ring for extra visual clarity
+      traceRoundedRect(
+        option.x + 5,
+        option.y + 5,
+        option.width - 10,
+        option.height - 10,
+        12
+      );
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(233, 213, 255, 0.5)";
+      ctx.stroke();
+    } else if (isHovered) {
+      ctx.fillStyle = "rgba(76, 29, 149, 0.44)";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "rgba(192, 132, 252, 0.8)";
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "rgba(49, 46, 129, 0.36)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(167, 139, 250, 0.45)";
+      ctx.setLineDash([7, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Soft spotlight behind the dark silhouette so each shape stands out
+    const spotlight = ctx.createRadialGradient(
+      centerX,
+      shapeCenterY,
+      10,
+      centerX,
+      shapeCenterY,
+      68
+    );
+    spotlight.addColorStop(
+      0,
+      isSelected ? "rgba(216, 180, 254, 0.38)" : "rgba(167, 139, 250, 0.28)"
+    );
     spotlight.addColorStop(1, "rgba(15, 23, 42, 0)");
     ctx.fillStyle = spotlight;
     ctx.beginPath();
-    ctx.arc(cx, cy, outerRadius + 36, 0, Math.PI * 2);
+    ctx.arc(centerX, shapeCenterY, 68, 0, Math.PI * 2);
     ctx.fill();
 
-    // Deep dark shadow silhouette
+    // Dark shadow silhouette
     ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 6;
-
-    traceStarPath(cx, cy, outerRadius, innerRadius, 5);
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+    traceShapeById(option.id, centerX, shapeCenterY);
     ctx.fillStyle = "#060411";
     ctx.fill();
 
-    // Subtle rim outline so the dark edges stay sharp
+    // Subtle rim around the silhouette
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
     ctx.lineWidth = 2;
-    ctx.strokeStyle = "rgba(167, 139, 250, 0.35)";
+    ctx.strokeStyle = isSelected
+      ? "rgba(216, 180, 254, 0.6)"
+      : "rgba(167, 139, 250, 0.35)";
     ctx.stroke();
+
+    // Option label at the bottom of the card
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = isSelected ? "#f3e8ff" : "#cbd5e1";
+    ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(option.label, centerX, option.y + option.height - 22);
 
     ctx.restore();
   }
 
-  // Draw the central puzzle section with the Object and its Shadow silhouette
+  // Draw the central puzzle section with the Object and 3 Shadow Options below it
   function drawPuzzleScene() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -201,51 +305,89 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Outer central puzzle stage frame
-    traceRoundedRect(32, 26, canvas.width - 64, canvas.height - 52, 22);
+    traceRoundedRect(24, 18, canvas.width - 48, canvas.height - 36, 20);
     ctx.fillStyle = "rgba(15, 23, 42, 0.36)";
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = "rgba(167, 139, 250, 0.45)";
     ctx.stroke();
 
-    // Left card: original colourful Star object
-    const leftCardX = 62;
-    const cardY = 54;
-    const cardWidth = 312;
-    const cardHeight = 392;
-    drawPuzzleCard(leftCardX, cardY, cardWidth, cardHeight, "OBJECT", {
-      fillStyle: "rgba(30, 27, 75, 0.72)",
-      strokeStyle: "rgba(56, 189, 248, 0.55)",
-      labelColor: "#38bdf8",
-      labelFont: 'bold 24px "Segoe UI", system-ui, sans-serif',
-      dashed: false
-    });
+    // Top section: Star object
+    drawObjectSection();
 
-    // Right card: dark shadow silhouette
-    const rightCardX = 426;
-    drawPuzzleCard(rightCardX, cardY, cardWidth, cardHeight, "MATCH THE SHADOW", {
-      fillStyle: "rgba(49, 46, 129, 0.4)",
-      strokeStyle: "rgba(167, 139, 250, 0.65)",
-      labelColor: "#e2e8f0",
-      labelFont: 'bold 22px "Segoe UI", system-ui, sans-serif',
-      dashed: true
-    });
-
-    // Subtle connector arrow between Object and Shadow cards
+    // Middle prompt label
     ctx.save();
-    ctx.fillStyle = "rgba(167, 139, 250, 0.85)";
-    ctx.font = 'bold 30px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("→", canvas.width / 2, 265);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = 'bold 20px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText("MATCH THE SHADOW", canvas.width / 2, 250);
     ctx.restore();
 
-    // Large, clearly visible Star and matching Shadow silhouette
-    const starOuterRadius = 96;
-    const starInnerRadius = 44;
-    const starY = 272;
-    drawStarObject(leftCardX + cardWidth / 2, starY, starOuterRadius, starInnerRadius);
-    drawStarShadow(rightCardX + cardWidth / 2, starY, starOuterRadius, starInnerRadius);
+    // Bottom section: three separate clickable shadow options
+    shadowOptions.forEach((option, index) => {
+      drawShadowOptionCard(
+        option,
+        selectedOptionIndex === index,
+        hoveredOptionIndex === index
+      );
+    });
+  }
+
+  // Convert a pointer/mouse event into internal Canvas (800x500) coordinates
+  function getCanvasCoordinates(event) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: (event.clientX - rect.left) * scaleX,
+      y: (event.clientY - rect.top) * scaleY
+    };
+  }
+
+  // Return the index of the shadow option card under (x, y), or null if none
+  function findOptionAtPoint(x, y) {
+    for (let i = 0; i < shadowOptions.length; i += 1) {
+      const option = shadowOptions[i];
+      const insideX = x >= option.x && x <= option.x + option.width;
+      const insideY = y >= option.y && y <= option.y + option.height;
+      if (insideX && insideY) {
+        return i;
+      }
+    }
+    return null;
+  }
+
+  // Handle clicking a shadow option (allows switching selection freely)
+  function handleCanvasClick(event) {
+    const point = getCanvasCoordinates(event);
+    const clickedIndex = findOptionAtPoint(point.x, point.y);
+
+    if (clickedIndex !== null) {
+      selectedOptionIndex = clickedIndex;
+      drawPuzzleScene();
+      console.log(`SHADOW CODE: Selected ${shadowOptions[clickedIndex].label}.`);
+    }
+  }
+
+  // Update cursor and subtle hover highlight when moving across shadow options
+  function handleCanvasMouseMove(event) {
+    const point = getCanvasCoordinates(event);
+    const nextHoverIndex = findOptionAtPoint(point.x, point.y);
+
+    canvas.style.cursor = nextHoverIndex !== null ? "pointer" : "default";
+    if (nextHoverIndex !== hoveredOptionIndex) {
+      hoveredOptionIndex = nextHoverIndex;
+      drawPuzzleScene();
+    }
+  }
+
+  function handleCanvasMouseLeave() {
+    canvas.style.cursor = "default";
+    if (hoveredOptionIndex !== null) {
+      hoveredOptionIndex = null;
+      drawPuzzleScene();
+    }
   }
 
   // Clear the temporary status message if one is showing
@@ -271,6 +413,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Switch from the welcome screen to the game area
   function startGame() {
+    selectedOptionIndex = null;
+    hoveredOptionIndex = null;
     welcomeScreen.classList.add("hidden");
     gameScreen.classList.remove("hidden");
     clearStatusMessage();
@@ -279,10 +423,12 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log("SHADOW CODE: Puzzle scene opened.");
   }
 
-  // Reset Level, Score, and Canvas puzzle display without reloading the page
+  // Reset Level, Score, selection, and Canvas puzzle display without reloading the page
   function restartGame() {
     currentLevel = 1;
     currentScore = 0;
+    selectedOptionIndex = null;
+    hoveredOptionIndex = null;
     updateHud();
     drawPuzzleScene();
 
@@ -306,14 +452,18 @@ document.addEventListener("DOMContentLoaded", () => {
   // Return from the game area to the main menu
   function goHome() {
     clearStatusMessage();
+    hoveredOptionIndex = null;
     gameScreen.classList.add("hidden");
     welcomeScreen.classList.remove("hidden");
     console.log("SHADOW CODE: Returned to main menu.");
   }
 
-  // Initialize HUD and Canvas puzzle display, then attach button listeners
+  // Initialize HUD and Canvas puzzle display, then attach listeners
   updateHud();
   drawPuzzleScene();
+  canvas.addEventListener("click", handleCanvasClick);
+  canvas.addEventListener("mousemove", handleCanvasMouseMove);
+  canvas.addEventListener("mouseleave", handleCanvasMouseLeave);
   if (startButton) {
     startButton.addEventListener("click", startGame);
   }
@@ -324,5 +474,5 @@ document.addEventListener("DOMContentLoaded", () => {
     homeButton.addEventListener("click", goHome);
   }
 
-  console.log("SHADOW CODE: Phase 3 puzzle object design loaded successfully.");
+  console.log("SHADOW CODE: Phase 4 shadow selection design loaded successfully.");
 });
