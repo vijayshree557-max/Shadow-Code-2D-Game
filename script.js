@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const welcomeScreen = document.getElementById("welcome-screen");
   const howToPlayScreen = document.getElementById("how-to-play-screen");
   const levelSelectScreen = document.getElementById("level-select-screen");
+  const memoryStageSelectScreen = document.getElementById("memory-stage-select-screen");
   const gameScreen = document.getElementById("game-screen");
   const completionScreen = document.getElementById("completion-screen");
 
@@ -24,7 +25,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const level1Button = document.getElementById("level-1-button");
   const level2Button = document.getElementById("level-2-button");
   const level3Button = document.getElementById("level-3-button");
+  const level4Button = document.getElementById("level-4-button");
   const levelSelectStatus = document.getElementById("level-select-status");
+  const memoryStage1Button = document.getElementById("memory-stage-1-button");
+  const memoryStagesBackButton = document.getElementById("memory-stages-back-button");
+  const memoryStageSelectStatus = document.getElementById("memory-stage-select-status");
   const puzzleInstruction = document.getElementById("puzzle-instruction");
 
   const checkButton = document.getElementById("check-button");
@@ -33,6 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const restartButton = document.getElementById("restart-button");
   const homeButton = document.getElementById("home-button");
   const playAgainButton = document.getElementById("play-again-button");
+  const nextStageButton = document.getElementById("next-stage-button");
   const completionRestartButton = document.getElementById("completion-restart-button");
   const completionBackButton = document.getElementById("completion-back-button");
   const completionHomeButton = document.getElementById("completion-home-button");
@@ -56,6 +62,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const pointsPerCorrect = 10;
   const unlockedLevelsStorageKey = "shadow-code-unlocked-levels-v1";
   let currentLevelId = "level1";
+  let currentStageIndex = 0;
+  let memoryTargetVisible = false;
+  let memoryRevealTimeoutId = null;
   let targetShapeId = null;
   let currentRoundIndex = 0;
   let currentScore = 0;
@@ -83,9 +92,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const levelDefinition = levelDefinitions[currentLevelId];
     const currentRound = currentLevelId === "level3"
       ? levelDefinition.rounds[currentRoundIndex]
-      : null;
+      : currentLevelId === "level4"
+        ? levelDefinition.stages[currentStageIndex].rounds[currentRoundIndex]
+        : null;
     const options = currentRound
-      ? currentRound.options.map((option) => ({ ...option, shapeIds: [...option.shapeIds] }))
+      ? currentRound.options.map((option) => typeof option === "string"
+        ? { id: option, shapeIds: [option] }
+        : { ...option, shapeIds: [...option.shapeIds] })
       : levelDefinition.optionShapeIds.map((id) => ({ id, shapeIds: [id] }));
     for (let index = options.length - 1; index > 0; index -= 1) {
       const randomIndex = Math.floor(Math.random() * (index + 1));
@@ -116,10 +129,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Update the Level and Score displays in the game header
   function updateHud() {
-    const levelNumber = currentLevelId === "level1" ? 1 : currentLevelId === "level2" ? 2 : 3;
+    const levelNumber = Number(currentLevelId.slice(-1));
     levelDisplay.textContent = currentLevelId === "level1"
       ? `Round ${currentRoundIndex + 1} / ${totalRounds}`
-      : `Level ${levelNumber} • Puzzle ${currentRoundIndex + 1} / ${totalRounds}`;
+      : currentLevelId === "level4"
+        ? `Level 4 • Stage ${currentStageIndex + 1} • ${currentRoundIndex + 1} / ${totalRounds}`
+        : `Level ${levelNumber} • Puzzle ${currentRoundIndex + 1} / ${totalRounds}`;
     scoreDisplay.textContent = `Score: ${currentScore}`;
   }
 
@@ -397,6 +412,23 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   ];
 
+  const levelFourStages = [
+    {
+      id: "remember-the-shape",
+      title: "Remember the Shape",
+      available: true,
+      rounds: [
+        { targetShapeId: "star", options: ["star", "circle", "square", "triangle"] },
+        { targetShapeId: "diamond", options: ["diamond", "rectangle", "pentagon", "hexagon"] },
+        { targetShapeId: "circle", options: ["circle", "star", "square", "pentagon"] },
+        { targetShapeId: "triangle", options: ["triangle", "rectangle", "diamond", "hexagon"] }
+      ]
+    },
+    { id: "shape-sequence", title: "Shape Sequence", available: false, rounds: [] },
+    { id: "color-recall", title: "Color Recall", available: false, rounds: [] },
+    { id: "memory-master", title: "Memory Master", available: false, rounds: [] }
+  ];
+
   const levelDefinitions = {
     level1: {
       rounds: ["star", "circle", "square", "triangle"],
@@ -408,6 +440,9 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     level3: {
       rounds: levelThreeRounds
+    },
+    level4: {
+      stages: levelFourStages
     }
   };
   let puzzleRounds = levelDefinitions.level1.rounds;
@@ -435,7 +470,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const savedLevels = JSON.parse(localStorage.getItem(unlockedLevelsStorageKey) || '["level1","level2"]');
       const validLevels = Array.isArray(savedLevels)
-        ? savedLevels.filter((levelId) => ["level1", "level2", "level3"].includes(levelId))
+        ? savedLevels.filter((levelId) => ["level1", "level2", "level3", "level4"].includes(levelId))
         : [];
       return new Set(["level1", "level2", ...validLevels]);
     } catch (error) {
@@ -460,6 +495,14 @@ document.addEventListener("DOMContentLoaded", () => {
       level3Button.classList.toggle("level-locked", !level3Unlocked);
       level3Button.querySelector(".level-name").textContent = level3Unlocked ? "Mixed Shapes" : "Locked";
       level3Button.querySelector(".level-tag").textContent = level3Unlocked ? "Play" : "Coming Soon";
+    }
+    const level4Unlocked = unlockedLevels.has("level4");
+    if (level4Button) {
+      level4Button.disabled = !level4Unlocked;
+      level4Button.classList.toggle("level-unlocked", level4Unlocked);
+      level4Button.classList.toggle("level-locked", !level4Unlocked);
+      level4Button.querySelector(".level-name").textContent = level4Unlocked ? "Memory Challenge" : "Locked";
+      level4Button.querySelector(".level-tag").textContent = level4Unlocked ? "Play" : "Coming Soon";
     }
   }
 
@@ -512,6 +555,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Draw only the current round's target prominently above the shadow choices.
   function drawCurrentTarget() {
+    if (currentLevelId === "level4" && !memoryTargetVisible) {
+      ctx.save();
+      traceRoundedRect(250, 28, 300, 194, 18);
+      ctx.fillStyle = "rgba(30, 27, 75, 0.76)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(192, 132, 252, 0.55)";
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#e9d5ff";
+      ctx.font = 'bold 22px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText("SHAPE HIDDEN", canvas.width / 2, 125);
+      ctx.restore();
+      return;
+    }
+
     const mixedRound = currentLevelId === "level3"
       ? levelThreeRounds[currentRoundIndex]
       : null;
@@ -741,18 +801,22 @@ document.addEventListener("DOMContentLoaded", () => {
       ? "SHAPE CHALLENGE • MATCH THE SHADOW"
       : currentLevelId === "level3"
         ? "MIXED SHAPES • MATCH THE ARRANGEMENT"
+        : currentLevelId === "level4"
+          ? memoryTargetVisible ? "MEMORIZE THE SHAPE" : "WHICH SHAPE DID YOU SEE?"
         : "MATCH THE SHADOW";
     ctx.fillText(prompt, canvas.width / 2, 247);
     ctx.restore();
 
     // Bottom section: four separate clickable shadow options
-    shadowOptions.forEach((option, index) => {
-      drawShadowOptionCard(
-        option,
-        selectedOptionIndex === index,
-        hoveredOptionIndex === index
-      );
-    });
+    if (currentLevelId !== "level4" || !memoryTargetVisible) {
+      shadowOptions.forEach((option, index) => {
+        drawShadowOptionCard(
+          option,
+          selectedOptionIndex === index,
+          hoveredOptionIndex === index
+        );
+      });
+    }
   }
 
   // Convert a pointer/mouse event into internal Canvas (800x500) coordinates
@@ -781,6 +845,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Handle clicking a shadow option (allows switching selection freely)
   function handleCanvasClick(event) {
+    if (currentLevelId === "level4" && memoryTargetVisible) {
+      return;
+    }
     const point = getCanvasCoordinates(event);
     const clickedIndex = findOptionAtPoint(point.x, point.y);
 
@@ -987,12 +1054,19 @@ document.addEventListener("DOMContentLoaded", () => {
     welcomeScreen,
     howToPlayScreen,
     levelSelectScreen,
+    memoryStageSelectScreen,
     gameScreen,
     completionScreen
   ];
 
   // Show one screen view at a time and hide all others
   function showScreen(targetScreen) {
+    if (targetScreen !== gameScreen && memoryRevealTimeoutId !== null) {
+      clearTimeout(memoryRevealTimeoutId);
+      memoryRevealTimeoutId = null;
+      memoryTargetVisible = false;
+      checkButton.disabled = false;
+    }
     clearStatusMessage();
     hoveredOptionIndex = null;
     allScreens.forEach((screen) => {
@@ -1028,24 +1102,54 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function loadCurrentRound(animate = false) {
+    if (memoryRevealTimeoutId !== null) {
+      clearTimeout(memoryRevealTimeoutId);
+      memoryRevealTimeoutId = null;
+    }
     const round = puzzleRounds[currentRoundIndex];
-    targetShapeId = currentLevelId === "level3" ? round.correctOptionId : round;
-    puzzleInstruction.textContent = currentLevelId === "level3" ? round.instruction : "";
-    puzzleInstruction.classList.toggle("hidden", currentLevelId !== "level3");
+    targetShapeId = currentLevelId === "level3"
+      ? round.correctOptionId
+      : currentLevelId === "level4"
+        ? round.targetShapeId
+        : round;
+    const isMemoryStage = currentLevelId === "level4";
+    memoryTargetVisible = isMemoryStage;
+    puzzleInstruction.textContent = currentLevelId === "level3"
+      ? round.instruction
+      : isMemoryStage
+        ? "Remember the shape while it is shown. It will disappear after a few seconds."
+        : "";
+    puzzleInstruction.classList.toggle("hidden", currentLevelId !== "level3" && !isMemoryStage);
     puzzleSolved = completedRounds.has(currentRoundIndex);
     selectedOptionIndex = null;
     hoveredOptionIndex = null;
+    checkButton.disabled = isMemoryStage;
     nextPuzzleButton.classList.toggle("hidden", !puzzleSolved);
     clearStatusMessage();
     generateShadowOptions();
     updateHud();
     drawPuzzleScene();
+    if (isMemoryStage) {
+      memoryRevealTimeoutId = setTimeout(() => {
+        memoryRevealTimeoutId = null;
+        memoryTargetVisible = false;
+        puzzleInstruction.textContent = "The shape is hidden. Select the shape you remember, then check your answer.";
+        checkButton.disabled = false;
+        drawPuzzleScene();
+      }, 2800);
+    }
     if (animate) {
       triggerRoundTransition();
     }
   }
 
   function startLevel(levelId) {
+    if (levelId === "level4") {
+      if (unlockedLevels.has("level4")) {
+        openMemoryStageSelect();
+      }
+      return;
+    }
     if (!levelDefinitions[levelId] || (levelId === "level3" && !unlockedLevels.has("level3"))) {
       return;
     }
@@ -1057,9 +1161,31 @@ document.addEventListener("DOMContentLoaded", () => {
     completedRounds.clear();
     gameScreen.classList.toggle("level-two-theme", currentLevelId === "level2");
     gameScreen.classList.toggle("level-three-theme", currentLevelId === "level3");
+    gameScreen.classList.remove("memory-challenge-theme");
     loadCurrentRound();
     showScreen(gameScreen);
     console.log(`SHADOW CODE: Level ${currentLevelId.slice(-1)} opened.`);
+  }
+
+  function startMemoryStage(stageIndex) {
+    const stage = levelFourStages[stageIndex];
+    if (!unlockedLevels.has("level4") || !stage || !stage.available) {
+      memoryStageSelectStatus.textContent = "This memory stage is coming soon.";
+      return;
+    }
+    memoryStageSelectStatus.textContent = "";
+    currentLevelId = "level4";
+    currentStageIndex = stageIndex;
+    puzzleRounds = stage.rounds;
+    totalRounds = puzzleRounds.length;
+    currentRoundIndex = 0;
+    currentScore = 0;
+    completedRounds.clear();
+    gameScreen.classList.remove("level-two-theme", "level-three-theme");
+    gameScreen.classList.add("memory-challenge-theme");
+    loadCurrentRound();
+    showScreen(gameScreen);
+    console.log("SHADOW CODE: Level 4 Stage 1 opened.");
   }
 
   function startGame() {
@@ -1070,23 +1196,32 @@ document.addEventListener("DOMContentLoaded", () => {
     completionScore.textContent = `${currentScore} / ${totalRounds * pointsPerCorrect}`;
     completionCount.textContent = `${completedRounds.size} / ${totalRounds}`;
     const completedLevel = completedRounds.size === totalRounds;
-    const isMixedLevelCompletion = currentLevelId === "level2" || currentLevelId === "level3";
+    const isMixedLevelCompletion = ["level2", "level3", "level4"].includes(currentLevelId);
     const levelName = currentLevelId === "level2"
       ? "Shape Challenge"
       : currentLevelId === "level3"
         ? "Mixed Shapes"
-        : "Star Shadow";
+        : currentLevelId === "level4"
+          ? "Memory Challenge"
+          : "Star Shadow";
     completionBadge.textContent = completedLevel && isMixedLevelCompletion
-      ? `Level ${currentLevelId.slice(-1)} Completed`
+      ? currentLevelId === "level4"
+        ? `Stage ${currentStageIndex + 1} Completed`
+        : `Level ${currentLevelId.slice(-1)} Completed`
       : "All Rounds Complete";
     completionTitle.textContent = completedLevel && isMixedLevelCompletion
-      ? `${levelName} Complete!`
+      ? currentLevelId === "level4"
+        ? "Remember the Shape Complete!"
+        : `${levelName} Complete!`
       : "Congratulations!";
     completionSubtitle.textContent = completedLevel && currentLevelId === "level2"
       ? "You matched all four shapes!"
       : completedLevel && currentLevelId === "level3"
         ? `You completed all ${totalRounds} mixed-shape challenges!`
+        : completedLevel && currentLevelId === "level4"
+          ? "You remembered all four shapes!"
         : "You completed all puzzles!";
+    nextStageButton.classList.toggle("hidden", currentLevelId !== "level4" || !completedLevel);
     renderStarRating(getShadowCodeStarRating(currentScore));
     if (completedRounds.size === totalRounds) {
       unlockAchievement("puzzle-master");
@@ -1096,6 +1231,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (currentLevelId === "level2" && completedLevel && !unlockedLevels.has("level3")) {
       unlockedLevels.add("level3");
+      saveUnlockedLevels();
+    }
+    if (currentLevelId === "level3" && completedLevel && !unlockedLevels.has("level4")) {
+      unlockedLevels.add("level4");
       saveUnlockedLevels();
     }
     playGameSound("game-complete");
@@ -1131,6 +1270,28 @@ document.addEventListener("DOMContentLoaded", () => {
     levelSelectStatus.textContent = "";
     showScreen(levelSelectScreen);
     console.log("SHADOW CODE: Level Selection Screen opened.");
+  }
+
+  function openMemoryStageSelect(message = "") {
+    memoryStageSelectStatus.textContent = message;
+    showScreen(memoryStageSelectScreen);
+    console.log("SHADOW CODE: Memory Challenge stage selection opened.");
+  }
+
+  function goBackFromGame() {
+    if (currentLevelId === "level4") {
+      openMemoryStageSelect();
+      return;
+    }
+    goToLevelSelect();
+  }
+
+  function goBackFromCompletion() {
+    if (currentLevelId === "level4") {
+      openMemoryStageSelect();
+      return;
+    }
+    goToLevelSelect();
   }
 
   // Restart the active round without clearing the overall score or completed rounds
@@ -1202,6 +1363,15 @@ document.addEventListener("DOMContentLoaded", () => {
   if (level3Button) {
     level3Button.addEventListener("click", () => startLevel("level3"));
   }
+  if (level4Button) {
+    level4Button.addEventListener("click", () => startLevel("level4"));
+  }
+  if (memoryStage1Button) {
+    memoryStage1Button.addEventListener("click", () => startMemoryStage(0));
+  }
+  if (memoryStagesBackButton) {
+    memoryStagesBackButton.addEventListener("click", openLevelSelect);
+  }
   if (checkButton) {
     checkButton.addEventListener("click", checkAnswer);
   }
@@ -1212,19 +1382,36 @@ document.addEventListener("DOMContentLoaded", () => {
     restartButton.addEventListener("click", restartGame);
   }
   if (backButton) {
-    backButton.addEventListener("click", goToLevelSelect);
+    backButton.addEventListener("click", goBackFromGame);
   }
   if (homeButton) {
     homeButton.addEventListener("click", goHome);
   }
   if (playAgainButton) {
-    playAgainButton.addEventListener("click", () => startLevel(currentLevelId));
+    playAgainButton.addEventListener("click", () => {
+      if (currentLevelId === "level4") {
+        startMemoryStage(currentStageIndex);
+      } else {
+        startLevel(currentLevelId);
+      }
+    });
+  }
+  if (nextStageButton) {
+    nextStageButton.addEventListener("click", () => {
+      openMemoryStageSelect("Stage 2 is coming soon. Stage 1 is available to replay.");
+    });
   }
   if (completionRestartButton) {
-    completionRestartButton.addEventListener("click", () => startLevel(currentLevelId));
+    completionRestartButton.addEventListener("click", () => {
+      if (currentLevelId === "level4") {
+        startMemoryStage(currentStageIndex);
+      } else {
+        startLevel(currentLevelId);
+      }
+    });
   }
   if (completionBackButton) {
-    completionBackButton.addEventListener("click", goToLevelSelect);
+    completionBackButton.addEventListener("click", goBackFromCompletion);
   }
   if (completionHomeButton) {
     completionHomeButton.addEventListener("click", goHome);
