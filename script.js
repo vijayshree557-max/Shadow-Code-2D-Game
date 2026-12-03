@@ -28,6 +28,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const level4Button = document.getElementById("level-4-button");
   const levelSelectStatus = document.getElementById("level-select-status");
   const memoryStage1Button = document.getElementById("memory-stage-1-button");
+  const memoryStage2Button = document.getElementById("memory-stage-2-button");
   const memoryStagesBackButton = document.getElementById("memory-stages-back-button");
   const memoryStageSelectStatus = document.getElementById("memory-stage-select-status");
   const puzzleInstruction = document.getElementById("puzzle-instruction");
@@ -64,6 +65,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentLevelId = "level1";
   let currentStageIndex = 0;
   let memoryTargetVisible = false;
+  let memorySequenceShapeIndex = -1;
+  let memorySequenceSelection = [];
   let memoryRevealTimeoutId = null;
   let targetShapeId = null;
   let currentRoundIndex = 0;
@@ -115,7 +118,9 @@ document.addEventListener("DOMContentLoaded", () => {
     shadowOptions = options.map((option, i) => ({
       id: option.id,
       shapeIds: option.shapeIds,
-      label: `OPTION ${i + 1}`,
+      label: currentLevelId === "level4" && currentStageIndex === 1
+        ? getPuzzleObjectById(option.id).label
+        : `OPTION ${i + 1}`,
       x: isCompactCanvas ? startX + (i % 2) * 328 : startX + i * (cardWidth + gap),
       y: isCompactCanvas ? 280 + Math.floor(i / 2) * 168 : 268,
       width: cardWidth,
@@ -424,7 +429,17 @@ document.addEventListener("DOMContentLoaded", () => {
         { targetShapeId: "triangle", options: ["triangle", "rectangle", "diamond", "hexagon"] }
       ]
     },
-    { id: "shape-sequence", title: "Shape Sequence", available: false, rounds: [] },
+    {
+      id: "shape-sequence",
+      title: "Shape Sequence",
+      available: true,
+      rounds: [
+        { targetShapeIds: ["star", "circle", "triangle"], options: ["star", "circle", "triangle", "square"] },
+        { targetShapeIds: ["diamond", "pentagon", "hexagon"], options: ["diamond", "pentagon", "hexagon", "rectangle"] },
+        { targetShapeIds: ["square", "rectangle", "circle"], options: ["square", "rectangle", "circle", "triangle"] },
+        { targetShapeIds: ["triangle", "hexagon", "star"], options: ["triangle", "hexagon", "star", "pentagon"] }
+      ]
+    },
     { id: "color-recall", title: "Color Recall", available: false, rounds: [] },
     { id: "memory-master", title: "Memory Master", available: false, rounds: [] }
   ];
@@ -555,6 +570,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Draw only the current round's target prominently above the shadow choices.
   function drawCurrentTarget() {
+    if (currentLevelId === "level4" && currentStageIndex === 1 && memoryTargetVisible) {
+      const currentShapeId = puzzleRounds[currentRoundIndex].targetShapeIds[memorySequenceShapeIndex];
+      ctx.save();
+      traceRoundedRect(250, 28, 300, 194, 18);
+      ctx.fillStyle = "rgba(30, 27, 75, 0.76)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(192, 132, 252, 0.55)";
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#c4b5fd";
+      ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(`SHAPE ${memorySequenceShapeIndex + 1} OF 3`, canvas.width / 2, 52);
+      ctx.restore();
+      drawPuzzleObject(getPuzzleObjectById(currentShapeId), canvas.width / 2, 120, 58);
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(getPuzzleObjectById(currentShapeId).label, canvas.width / 2, 194);
+      ctx.restore();
+      return;
+    }
+
     if (currentLevelId === "level4" && !memoryTargetVisible) {
       ctx.save();
       traceRoundedRect(250, 28, 300, 194, 18);
@@ -723,14 +764,18 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.arc(centerX, shapeCenterY, spotlightRadius, 0, Math.PI * 2);
     ctx.fill();
 
-    drawShapeComposition(
-      option.shapeIds || [option.id],
-      centerX,
-      shapeCenterY,
-      option.width - 44,
-      shapeSize,
-      isSelected
-    );
+    if (currentLevelId === "level4" && currentStageIndex === 1) {
+      drawPuzzleObject(getPuzzleObjectById(option.id), centerX, shapeCenterY, shapeSize);
+    } else {
+      drawShapeComposition(
+        option.shapeIds || [option.id],
+        centerX,
+        shapeCenterY,
+        option.width - 44,
+        shapeSize,
+        isSelected
+      );
+    }
 
     // Option label at the bottom of the card
     ctx.textAlign = "center";
@@ -802,7 +847,11 @@ document.addEventListener("DOMContentLoaded", () => {
       : currentLevelId === "level3"
         ? "MIXED SHAPES • MATCH THE ARRANGEMENT"
         : currentLevelId === "level4"
-          ? memoryTargetVisible ? "MEMORIZE THE SHAPE" : "WHICH SHAPE DID YOU SEE?"
+          ? currentStageIndex === 1
+            ? memoryTargetVisible
+              ? `WATCH THE SEQUENCE • ${memorySequenceShapeIndex + 1} / 3`
+              : "REPEAT THE SEQUENCE"
+            : memoryTargetVisible ? "MEMORIZE THE SHAPE" : "WHICH SHAPE DID YOU SEE?"
         : "MATCH THE SHADOW";
     ctx.fillText(prompt, canvas.width / 2, 247);
     ctx.restore();
@@ -810,9 +859,17 @@ document.addEventListener("DOMContentLoaded", () => {
     // Bottom section: four separate clickable shadow options
     if (currentLevelId !== "level4" || !memoryTargetVisible) {
       shadowOptions.forEach((option, index) => {
+        const sequenceOrder = currentLevelId === "level4" && currentStageIndex === 1
+          ? memorySequenceSelection.indexOf(index)
+          : -1;
+        const displayedOption = sequenceOrder >= 0
+          ? { ...option, label: `${sequenceOrder + 1}. ${option.label}` }
+          : option;
         drawShadowOptionCard(
-          option,
-          selectedOptionIndex === index,
+          displayedOption,
+          currentLevelId === "level4" && currentStageIndex === 1
+            ? sequenceOrder >= 0
+            : selectedOptionIndex === index,
           hoveredOptionIndex === index
         );
       });
@@ -852,6 +909,20 @@ document.addEventListener("DOMContentLoaded", () => {
     const clickedIndex = findOptionAtPoint(point.x, point.y);
 
     if (clickedIndex !== null) {
+      if (currentLevelId === "level4" && currentStageIndex === 1) {
+        if (puzzleSolved) {
+          return;
+        }
+        const selectedIndex = memorySequenceSelection.indexOf(clickedIndex);
+        if (selectedIndex >= 0) {
+          memorySequenceSelection.splice(selectedIndex, 1);
+        } else if (memorySequenceSelection.length < 3) {
+          memorySequenceSelection.push(clickedIndex);
+        }
+        clearStatusMessage();
+        drawPuzzleScene();
+        return;
+      }
       selectedOptionIndex = clickedIndex;
       clearStatusMessage();
       drawPuzzleScene();
@@ -1006,14 +1077,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Validate the selected shadow against the current round target.
   function checkAnswer() {
-    if (selectedOptionIndex === null) {
+    const isMemorySequence = currentLevelId === "level4" && currentStageIndex === 1;
+    if (isMemorySequence && memorySequenceSelection.length !== 3) {
+      setStatusMessage("Select all three shapes in the order you remember.", "status-warning");
+      return;
+    }
+    if (!isMemorySequence && selectedOptionIndex === null) {
       setStatusMessage("Please select a shadow first.", "status-warning");
       console.log("SHADOW CODE: Check Answer clicked with no selection.");
       return;
     }
 
-    const selectedOption = shadowOptions[selectedOptionIndex];
-    if (selectedOption.id === targetShapeId) {
+    const expectedSequence = isMemorySequence ? puzzleRounds[currentRoundIndex].targetShapeIds : null;
+    const isCorrect = isMemorySequence
+      ? memorySequenceSelection.every((optionIndex, index) => shadowOptions[optionIndex].id === expectedSequence[index])
+      : shadowOptions[selectedOptionIndex].id === targetShapeId;
+    if (isCorrect) {
       if (!puzzleSolved) {
         puzzleSolved = true;
         playGameSound("correct");
@@ -1030,12 +1109,12 @@ document.addEventListener("DOMContentLoaded", () => {
         unlockAchievement("perfect-match");
         nextPuzzleButton.classList.remove("hidden");
       }
-      setStatusMessage("Correct! Great job!", "status-success");
-      console.log(`SHADOW CODE: Correct shadow selected. Score: ${currentScore}`);
+      setStatusMessage(isMemorySequence ? "Correct sequence! Great memory!" : "Correct! Great job!", "status-success");
+      console.log(`SHADOW CODE: Correct ${isMemorySequence ? "sequence" : "shadow"} selected. Score: ${currentScore}`);
     } else {
       playGameSound("incorrect");
-      setStatusMessage("Wrong answer! Try again!", "status-error");
-      console.log(`SHADOW CODE: Wrong shadow selected. Score: ${currentScore}`);
+      setStatusMessage(isMemorySequence ? "Not quite. Adjust your sequence and try again." : "Wrong answer! Try again!", "status-error");
+      console.log(`SHADOW CODE: Wrong ${isMemorySequence ? "sequence" : "shadow"} selected. Score: ${currentScore}`);
     }
   }
 
@@ -1065,6 +1144,7 @@ document.addEventListener("DOMContentLoaded", () => {
       clearTimeout(memoryRevealTimeoutId);
       memoryRevealTimeoutId = null;
       memoryTargetVisible = false;
+      memorySequenceShapeIndex = -1;
       checkButton.disabled = false;
     }
     clearStatusMessage();
@@ -1110,14 +1190,19 @@ document.addEventListener("DOMContentLoaded", () => {
     targetShapeId = currentLevelId === "level3"
       ? round.correctOptionId
       : currentLevelId === "level4"
-        ? round.targetShapeId
+        ? round.targetShapeId || null
         : round;
     const isMemoryStage = currentLevelId === "level4";
+    const isMemorySequence = isMemoryStage && currentStageIndex === 1;
     memoryTargetVisible = isMemoryStage;
+    memorySequenceShapeIndex = isMemorySequence ? 0 : -1;
+    memorySequenceSelection = [];
     puzzleInstruction.textContent = currentLevelId === "level3"
       ? round.instruction
       : isMemoryStage
-        ? "Remember the shape while it is shown. It will disappear after a few seconds."
+        ? isMemorySequence
+          ? "Watch three shapes appear one at a time. Then select them in the same order."
+          : "Remember the shape while it is shown. It will disappear after a few seconds."
         : "";
     puzzleInstruction.classList.toggle("hidden", currentLevelId !== "level3" && !isMemoryStage);
     puzzleSolved = completedRounds.has(currentRoundIndex);
@@ -1130,13 +1215,25 @@ document.addEventListener("DOMContentLoaded", () => {
     updateHud();
     drawPuzzleScene();
     if (isMemoryStage) {
-      memoryRevealTimeoutId = setTimeout(() => {
-        memoryRevealTimeoutId = null;
-        memoryTargetVisible = false;
-        puzzleInstruction.textContent = "The shape is hidden. Select the shape you remember, then check your answer.";
-        checkButton.disabled = false;
-        drawPuzzleScene();
-      }, 2800);
+      const showNextMemoryItem = () => {
+        memoryRevealTimeoutId = setTimeout(() => {
+          if (isMemorySequence && memorySequenceShapeIndex < round.targetShapeIds.length - 1) {
+            memorySequenceShapeIndex += 1;
+            drawPuzzleScene();
+            showNextMemoryItem();
+            return;
+          }
+          memoryRevealTimeoutId = null;
+          memoryTargetVisible = false;
+          memorySequenceShapeIndex = -1;
+          puzzleInstruction.textContent = isMemorySequence
+            ? "The sequence is hidden. Select the three shapes in the same order, then check your answer."
+            : "The shape is hidden. Select the shape you remember, then check your answer.";
+          checkButton.disabled = false;
+          drawPuzzleScene();
+        }, isMemorySequence ? 1100 : 2800);
+      };
+      showNextMemoryItem();
     }
     if (animate) {
       triggerRoundTransition();
@@ -1185,7 +1282,7 @@ document.addEventListener("DOMContentLoaded", () => {
     gameScreen.classList.add("memory-challenge-theme");
     loadCurrentRound();
     showScreen(gameScreen);
-    console.log("SHADOW CODE: Level 4 Stage 1 opened.");
+    console.log(`SHADOW CODE: Level 4 Stage ${stageIndex + 1} opened.`);
   }
 
   function startGame() {
@@ -1211,7 +1308,7 @@ document.addEventListener("DOMContentLoaded", () => {
       : "All Rounds Complete";
     completionTitle.textContent = completedLevel && isMixedLevelCompletion
       ? currentLevelId === "level4"
-        ? "Remember the Shape Complete!"
+        ? `${levelFourStages[currentStageIndex].title} Complete!`
         : `${levelName} Complete!`
       : "Congratulations!";
     completionSubtitle.textContent = completedLevel && currentLevelId === "level2"
@@ -1219,9 +1316,17 @@ document.addEventListener("DOMContentLoaded", () => {
       : completedLevel && currentLevelId === "level3"
         ? `You completed all ${totalRounds} mixed-shape challenges!`
         : completedLevel && currentLevelId === "level4"
-          ? "You remembered all four shapes!"
+          ? currentStageIndex === 1
+            ? "You recalled all four shape sequences!"
+            : "You remembered all four shapes!"
         : "You completed all puzzles!";
     nextStageButton.classList.toggle("hidden", currentLevelId !== "level4" || !completedLevel);
+    if (currentLevelId === "level4" && completedLevel) {
+      nextStageButton.textContent = currentStageIndex + 1 < levelFourStages.length
+        && levelFourStages[currentStageIndex + 1].available
+        ? "Next Stage"
+        : "Back to Stages";
+    }
     renderStarRating(getShadowCodeStarRating(currentScore));
     if (completedRounds.size === totalRounds) {
       unlockAchievement("puzzle-master");
@@ -1369,6 +1474,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (memoryStage1Button) {
     memoryStage1Button.addEventListener("click", () => startMemoryStage(0));
   }
+  if (memoryStage2Button) {
+    memoryStage2Button.addEventListener("click", () => startMemoryStage(1));
+  }
   if (memoryStagesBackButton) {
     memoryStagesBackButton.addEventListener("click", openLevelSelect);
   }
@@ -1398,7 +1506,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (nextStageButton) {
     nextStageButton.addEventListener("click", () => {
-      openMemoryStageSelect("Stage 2 is coming soon. Stage 1 is available to replay.");
+      const nextStageIndex = currentStageIndex + 1;
+      if (levelFourStages[nextStageIndex] && levelFourStages[nextStageIndex].available) {
+        startMemoryStage(nextStageIndex);
+      } else {
+        openMemoryStageSelect(`Stage ${nextStageIndex + 1} is coming soon.`);
+      }
     });
   }
   if (completionRestartButton) {
