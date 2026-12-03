@@ -72,10 +72,10 @@
           <span class="level-name">Memory Challenge</span>
           <span class="level-tag">Play</span>
         </button>
-        <button class="level-card level-locked" data-level="5" type="button" disabled>
+        <button id="level-5-button" class="level-card level-unlocked" data-level="5" type="button">
           <span class="level-number">Level 5</span>
-          <span class="level-name">Locked</span>
-          <span class="level-tag">Coming Soon</span>
+          <span class="level-name">Advanced Puzzle</span>
+          <span class="level-tag">Play</span>
         </button>
         <button class="level-card level-locked" data-level="6" type="button" disabled>
           <span class="level-number">Level 6</span>
@@ -119,6 +119,38 @@
         Back
       </button>
       <p id="memory-stage-select-status" class="game-status" aria-live="polite"></p>
+    </section>
+
+    <!-- Level 5 advanced puzzle stage selection -->
+    <section id="advanced-stage-select-screen" class="menu-panel hidden" aria-label="Advanced Puzzle Stages">
+      <p class="game-badge">Level 5</p>
+      <h2 class="panel-title">Advanced Puzzle</h2>
+      <div class="level-grid memory-stage-grid">
+        <button id="advanced-stage-1-button" class="level-card level-unlocked" type="button">
+          <span class="level-number">Stage 1</span>
+          <span class="level-name">Rotated Shapes</span>
+          <span class="level-tag">Play</span>
+        </button>
+        <button class="level-card level-locked" type="button" disabled>
+          <span class="level-number">Stage 2</span>
+          <span class="level-name">Coming Soon</span>
+          <span class="level-tag">Coming Soon</span>
+        </button>
+        <button class="level-card level-locked" type="button" disabled>
+          <span class="level-number">Stage 3</span>
+          <span class="level-name">Coming Soon</span>
+          <span class="level-tag">Coming Soon</span>
+        </button>
+        <button class="level-card level-locked" type="button" disabled>
+          <span class="level-number">Stage 4</span>
+          <span class="level-name">Coming Soon</span>
+          <span class="level-tag">Coming Soon</span>
+        </button>
+      </div>
+      <button id="advanced-stages-back-button" class="menu-secondary-button back-button" type="button">
+        Back
+      </button>
+      <p id="advanced-stage-select-status" class="game-status" aria-live="polite"></p>
     </section>
 
     <!-- Game Screen (hidden until Start Game is clicked) -->

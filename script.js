@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const howToPlayScreen = document.getElementById("how-to-play-screen");
   const levelSelectScreen = document.getElementById("level-select-screen");
   const memoryStageSelectScreen = document.getElementById("memory-stage-select-screen");
+  const advancedStageSelectScreen = document.getElementById("advanced-stage-select-screen");
   const gameScreen = document.getElementById("game-screen");
   const completionScreen = document.getElementById("completion-screen");
 
@@ -26,6 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const level2Button = document.getElementById("level-2-button");
   const level3Button = document.getElementById("level-3-button");
   const level4Button = document.getElementById("level-4-button");
+  const level5Button = document.getElementById("level-5-button");
   const levelSelectStatus = document.getElementById("level-select-status");
   const memoryStage1Button = document.getElementById("memory-stage-1-button");
   const memoryStage2Button = document.getElementById("memory-stage-2-button");
@@ -33,6 +35,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const memoryStage4Button = document.getElementById("memory-stage-4-button");
   const memoryStagesBackButton = document.getElementById("memory-stages-back-button");
   const memoryStageSelectStatus = document.getElementById("memory-stage-select-status");
+  const advancedStage1Button = document.getElementById("advanced-stage-1-button");
+  const advancedStagesBackButton = document.getElementById("advanced-stages-back-button");
+  const advancedStageSelectStatus = document.getElementById("advanced-stage-select-status");
   const puzzleInstruction = document.getElementById("puzzle-instruction");
 
   const checkButton = document.getElementById("check-button");
@@ -97,13 +102,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const levelDefinition = levelDefinitions[currentLevelId];
     const currentRound = currentLevelId === "level3"
       ? levelDefinition.rounds[currentRoundIndex]
-      : currentLevelId === "level4"
+      : currentLevelId === "level4" || currentLevelId === "level5"
         ? levelDefinition.stages[currentStageIndex].rounds[currentRoundIndex]
         : null;
     const options = currentRound
       ? currentRound.options.map((option) => typeof option === "string"
         ? { id: option, shapeIds: [option] }
-        : { ...option, shapeIds: [...option.shapeIds] })
+        : {
+          ...option,
+          shapeIds: option.shapeIds
+            ? [...option.shapeIds]
+            : [option.shapeId || option.id]
+        })
       : levelDefinition.optionShapeIds.map((id) => ({ id, shapeIds: [id] }));
     for (let index = options.length - 1; index > 0; index -= 1) {
       const randomIndex = Math.floor(Math.random() * (index + 1));
@@ -118,11 +128,14 @@ document.addEventListener("DOMContentLoaded", () => {
       : 0;
     const startX = sidePadding;
     shadowOptions = options.map((option, i) => ({
+      ...option,
       id: option.id,
       shapeIds: option.shapeIds,
       label: currentLevelId === "level4" && currentStageIndex >= 1
         ? getPuzzleObjectById(option.id).label
-        : `OPTION ${i + 1}`,
+        : currentLevelId === "level5"
+          ? `OPTION ${i + 1}`
+          : `OPTION ${i + 1}`,
       x: isCompactCanvas ? startX + (i % 2) * 328 : startX + i * (cardWidth + gap),
       y: isCompactCanvas ? 280 + Math.floor(i / 2) * 168 : 268,
       width: cardWidth,
@@ -141,6 +154,8 @@ document.addEventListener("DOMContentLoaded", () => {
       ? `Round ${currentRoundIndex + 1} / ${totalRounds}`
       : currentLevelId === "level4"
         ? `Level 4 • Stage ${currentStageIndex + 1} • ${currentRoundIndex + 1} / ${totalRounds}`
+        : currentLevelId === "level5"
+          ? `Level 5 • Stage ${currentStageIndex + 1} • Puzzle ${currentRoundIndex + 1} / ${totalRounds}`
         : `Level ${levelNumber} • Puzzle ${currentRoundIndex + 1} / ${totalRounds}`;
     scoreDisplay.textContent = `Score: ${currentScore}`;
   }
@@ -480,6 +495,64 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     level4: {
       stages: levelFourStages
+    },
+    level5: {
+      stages: [
+        {
+          id: "rotated-shapes",
+          title: "Rotated Shapes",
+          available: true,
+          rounds: [
+            {
+              targetShapeId: "triangle",
+              targetRotation: Math.PI / 2,
+              correctOptionId: "level5-triangle-rotated",
+              options: [
+                { id: "level5-triangle-upright", shapeId: "triangle", rotation: 0 },
+                { id: "level5-triangle-rotated", shapeId: "triangle", rotation: Math.PI / 2 },
+                { id: "level5-triangle-inverted", shapeId: "triangle", rotation: Math.PI },
+                { id: "level5-triangle-reversed", shapeId: "triangle", rotation: Math.PI * 1.5 }
+              ]
+            },
+            {
+              targetShapeId: "rectangle",
+              targetRotation: Math.PI / 3,
+              correctOptionId: "level5-rectangle-rotated",
+              options: [
+                { id: "level5-rectangle-upright", shapeId: "rectangle", rotation: 0 },
+                { id: "level5-rectangle-tilt-one", shapeId: "rectangle", rotation: Math.PI / 6 },
+                { id: "level5-rectangle-rotated", shapeId: "rectangle", rotation: Math.PI / 3 },
+                { id: "level5-rectangle-tilt-three", shapeId: "rectangle", rotation: Math.PI / 2 }
+              ]
+            },
+            {
+              targetShapeId: "pentagon",
+              targetRotation: Math.PI / 5,
+              correctOptionId: "level5-pentagon-rotated",
+              options: [
+                { id: "level5-pentagon-upright", shapeId: "pentagon", rotation: 0 },
+                { id: "level5-pentagon-rotated", shapeId: "pentagon", rotation: Math.PI / 5 },
+                { id: "level5-pentagon-tilt-two", shapeId: "pentagon", rotation: Math.PI / 3 },
+                { id: "level5-pentagon-tilt-three", shapeId: "pentagon", rotation: Math.PI / 2 }
+              ]
+            },
+            {
+              targetShapeId: "star",
+              targetRotation: Math.PI / 4,
+              correctOptionId: "level5-star-rotated",
+              options: [
+                { id: "level5-star-upright", shapeId: "star", rotation: 0 },
+                { id: "level5-star-rotated", shapeId: "star", rotation: Math.PI / 4 },
+                { id: "level5-star-inverted", shapeId: "star", rotation: Math.PI / 2 },
+                { id: "level5-star-reversed", shapeId: "star", rotation: Math.PI * 1.5 }
+              ]
+            }
+          ]
+        },
+        { id: "rotation-patterns", title: "Rotation Patterns", available: false, rounds: [] },
+        { id: "mirror-rotation", title: "Mirror Rotation", available: false, rounds: [] },
+        { id: "rotation-master", title: "Rotation Master", available: false, rounds: [] }
+      ]
     }
   };
   let puzzleRounds = levelDefinitions.level1.rounds;
@@ -507,12 +580,12 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const savedLevels = JSON.parse(localStorage.getItem(unlockedLevelsStorageKey) || '["level1","level2"]');
       const validLevels = Array.isArray(savedLevels)
-        ? savedLevels.filter((levelId) => ["level1", "level2", "level3", "level4"].includes(levelId))
+        ? savedLevels.filter((levelId) => ["level1", "level2", "level3", "level4", "level5"].includes(levelId))
         : [];
-      return new Set(["level1", "level2", "level4", ...validLevels]);
+      return new Set(["level1", "level2", "level4", "level5", ...validLevels]);
     } catch (error) {
       console.warn("SHADOW CODE: Could not load unlocked levels.", error);
-      return new Set(["level1", "level2", "level4"]);
+      return new Set(["level1", "level2", "level4", "level5"]);
     }
   }
 
@@ -522,6 +595,17 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       console.warn("SHADOW CODE: Could not save unlocked levels.", error);
     }
+  }
+
+  function unlockLevel(levelId) {
+    if (unlockedLevels.has(levelId)) {
+      return false;
+    }
+
+    unlockedLevels.add(levelId);
+    saveUnlockedLevels();
+    refreshLevelSelection();
+    return true;
   }
 
   function refreshLevelSelection() {
@@ -541,6 +625,14 @@ document.addEventListener("DOMContentLoaded", () => {
       level4Button.querySelector(".level-name").textContent = level4Unlocked ? "Memory Challenge" : "Locked";
       level4Button.querySelector(".level-tag").textContent = level4Unlocked ? "Play" : "Coming Soon";
     }
+    const level5Unlocked = unlockedLevels.has("level5");
+    if (level5Button) {
+      level5Button.disabled = !level5Unlocked;
+      level5Button.classList.toggle("level-unlocked", level5Unlocked);
+      level5Button.classList.toggle("level-locked", !level5Unlocked);
+      level5Button.querySelector(".level-name").textContent = level5Unlocked ? "Advanced Puzzle" : "Locked";
+      level5Button.querySelector(".level-tag").textContent = level5Unlocked ? "Play" : "Coming Soon";
+    }
   }
 
   // Trace any registered puzzle object or distractor silhouette at (cx, cy)
@@ -554,8 +646,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Generic renderer for any object defined in puzzleObjects
-  function drawPuzzleObject(puzzleObject, cx, cy, size) {
+  function drawPuzzleObject(puzzleObject, cx, cy, size, rotation = 0) {
     ctx.save();
+    if (rotation !== 0) {
+      ctx.translate(cx, cy);
+      ctx.rotate(rotation);
+      ctx.translate(-cx, -cy);
+    }
 
     // Soft glow behind the object
     ctx.shadowColor = puzzleObject.glowColor;
@@ -592,6 +689,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Draw only the current round's target prominently above the shadow choices.
   function drawCurrentTarget() {
+    if (currentLevelId === "level5") {
+      const round = puzzleRounds[currentRoundIndex];
+      const targetObject = getPuzzleObjectById(round.targetShapeId);
+      ctx.save();
+      traceRoundedRect(250, 28, 300, 194, 18);
+      ctx.fillStyle = "rgba(30, 27, 75, 0.76)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(192, 132, 252, 0.55)";
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#c4b5fd";
+      ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText("ROTATED TARGET", canvas.width / 2, 52);
+      ctx.restore();
+      drawPuzzleObject(targetObject, canvas.width / 2, 120, 58, round.targetRotation);
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(`${targetObject.label} • MATCH ITS ROTATION`, canvas.width / 2, 194);
+      ctx.restore();
+      return;
+    }
+
     if (currentLevelId === "level4" && currentStageIndex === 3) {
       const targetShapeIds = puzzleRounds[currentRoundIndex].targetShapeIds;
       ctx.save();
@@ -860,7 +984,9 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.arc(centerX, shapeCenterY, spotlightRadius, 0, Math.PI * 2);
     ctx.fill();
 
-    if (currentLevelId === "level4" && currentStageIndex >= 1) {
+    if (currentLevelId === "level5") {
+      drawPuzzleObject(getPuzzleObjectById(option.shapeId), centerX, shapeCenterY, shapeSize, option.rotation);
+    } else if (currentLevelId === "level4" && currentStageIndex >= 1) {
       drawPuzzleObject(getPuzzleObjectById(option.id), centerX, shapeCenterY, shapeSize);
     } else {
       drawShapeComposition(
@@ -896,6 +1022,10 @@ document.addEventListener("DOMContentLoaded", () => {
       gradient.addColorStop(0, "#231044");
       gradient.addColorStop(0.55, "#3b176f");
       gradient.addColorStop(1, "#161b4c");
+    } else if (currentLevelId === "level5") {
+      gradient.addColorStop(0, "#201044");
+      gradient.addColorStop(0.55, "#46217a");
+      gradient.addColorStop(1, "#18194f");
     } else {
       gradient.addColorStop(0, "#1a0b2e");
       gradient.addColorStop(0.55, "#2e1065");
@@ -952,6 +1082,8 @@ document.addEventListener("DOMContentLoaded", () => {
               : currentStageIndex === 3
                 ? memoryTargetVisible ? "MEMORIZE THE FOUR-SHAPE MIX" : "REBUILD THE MIX"
                 : memoryTargetVisible ? "MEMORIZE THE SHAPE" : "WHICH SHAPE DID YOU SEE?"
+        : currentLevelId === "level5"
+          ? "ADVANCED PUZZLE • IDENTIFY THE ROTATION"
         : "MATCH THE SHADOW";
     ctx.fillText(prompt, canvas.width / 2, 247);
     ctx.restore();
@@ -1261,6 +1393,7 @@ document.addEventListener("DOMContentLoaded", () => {
     howToPlayScreen,
     levelSelectScreen,
     memoryStageSelectScreen,
+    advancedStageSelectScreen,
     gameScreen,
     completionScreen
   ];
@@ -1314,7 +1447,7 @@ document.addEventListener("DOMContentLoaded", () => {
       memoryRevealTimeoutId = null;
     }
     const round = puzzleRounds[currentRoundIndex];
-    targetShapeId = currentLevelId === "level3"
+    targetShapeId = currentLevelId === "level3" || currentLevelId === "level5"
       ? round.correctOptionId
       : currentLevelId === "level4"
         ? round.targetShapeId || null
@@ -1328,6 +1461,8 @@ document.addEventListener("DOMContentLoaded", () => {
     memorySequenceSelection = [];
     puzzleInstruction.textContent = currentLevelId === "level3"
       ? round.instruction
+      : currentLevelId === "level5"
+        ? "Compare the target shape's orientation with the four options. Select the option rotated the same way, then check your answer."
       : isMemoryStage
         ? isMemorySequence
           ? "Watch three shapes appear one at a time. Then select them in the same order."
@@ -1337,7 +1472,7 @@ document.addEventListener("DOMContentLoaded", () => {
               ? "Memorize the four colored shapes shown above the shadows. Once hidden, select the four shapes in the same left-to-right order."
               : "Remember the shape while it is shown. It will disappear after a few seconds."
         : "";
-    puzzleInstruction.classList.toggle("hidden", currentLevelId !== "level3" && !isMemoryStage);
+    puzzleInstruction.classList.toggle("hidden", currentLevelId !== "level3" && currentLevelId !== "level5" && !isMemoryStage);
     puzzleSolved = completedRounds.has(currentRoundIndex);
     selectedOptionIndex = null;
     hoveredOptionIndex = null;
@@ -1384,6 +1519,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return;
     }
+    if (levelId === "level5") {
+      if (unlockedLevels.has("level5")) {
+        openAdvancedStageSelect();
+      }
+      return;
+    }
     if (!levelDefinitions[levelId] || (levelId === "level3" && !unlockedLevels.has("level3"))) {
       return;
     }
@@ -1395,7 +1536,7 @@ document.addEventListener("DOMContentLoaded", () => {
     completedRounds.clear();
     gameScreen.classList.toggle("level-two-theme", currentLevelId === "level2");
     gameScreen.classList.toggle("level-three-theme", currentLevelId === "level3");
-    gameScreen.classList.remove("memory-challenge-theme");
+    gameScreen.classList.remove("memory-challenge-theme", "level-five-theme");
     loadCurrentRound();
     showScreen(gameScreen);
     console.log(`SHADOW CODE: Level ${currentLevelId.slice(-1)} opened.`);
@@ -1415,11 +1556,32 @@ document.addEventListener("DOMContentLoaded", () => {
     currentRoundIndex = 0;
     currentScore = 0;
     completedRounds.clear();
-    gameScreen.classList.remove("level-two-theme", "level-three-theme");
+    gameScreen.classList.remove("level-two-theme", "level-three-theme", "level-five-theme");
     gameScreen.classList.add("memory-challenge-theme");
     loadCurrentRound();
     showScreen(gameScreen);
     console.log(`SHADOW CODE: Level 4 Stage ${stageIndex + 1} opened.`);
+  }
+
+  function startAdvancedStage(stageIndex) {
+    const stage = levelDefinitions.level5.stages[stageIndex];
+    if (!unlockedLevels.has("level5") || !stage || !stage.available) {
+      advancedStageSelectStatus.textContent = "This advanced stage is coming soon.";
+      return;
+    }
+    advancedStageSelectStatus.textContent = "";
+    currentLevelId = "level5";
+    currentStageIndex = stageIndex;
+    puzzleRounds = stage.rounds;
+    totalRounds = puzzleRounds.length;
+    currentRoundIndex = 0;
+    currentScore = 0;
+    completedRounds.clear();
+    gameScreen.classList.remove("level-two-theme", "level-three-theme", "memory-challenge-theme");
+    gameScreen.classList.add("level-five-theme");
+    loadCurrentRound();
+    showScreen(gameScreen);
+    console.log(`SHADOW CODE: Level 5 Stage ${stageIndex + 1} opened.`);
   }
 
   function startGame() {
@@ -1430,28 +1592,36 @@ document.addEventListener("DOMContentLoaded", () => {
     completionScore.textContent = `${currentScore} / ${totalRounds * pointsPerCorrect}`;
     completionCount.textContent = `${completedRounds.size} / ${totalRounds}`;
     const completedLevel = completedRounds.size === totalRounds;
-    const isMixedLevelCompletion = ["level2", "level3", "level4"].includes(currentLevelId);
+    const isMixedLevelCompletion = ["level2", "level3", "level4", "level5"].includes(currentLevelId);
     const levelName = currentLevelId === "level2"
       ? "Shape Challenge"
       : currentLevelId === "level3"
         ? "Mixed Shapes"
         : currentLevelId === "level4"
           ? "Memory Challenge"
+          : currentLevelId === "level5"
+            ? "Advanced Puzzle"
           : "Star Shadow";
     completionBadge.textContent = completedLevel && isMixedLevelCompletion
-      ? currentLevelId === "level4"
-        ? currentStageIndex === 3 ? "Level 4 Completed" : `Stage ${currentStageIndex + 1} Completed`
-        : `Level ${currentLevelId.slice(-1)} Completed`
-      : "All Rounds Complete";
+        ? currentLevelId === "level4" || currentLevelId === "level5"
+          ? currentLevelId === "level4" && currentStageIndex === 3
+            ? "Level 4 Completed"
+            : `Stage ${currentStageIndex + 1} Completed`
+          : `Level ${currentLevelId.slice(-1)} Completed`
+        : "All Rounds Complete";
     completionTitle.textContent = completedLevel && isMixedLevelCompletion
-      ? currentLevelId === "level4"
-        ? currentStageIndex === 3 ? "Level 4 Completed!" : `${levelFourStages[currentStageIndex].title} Complete!`
-        : `${levelName} Complete!`
-      : "Congratulations!";
+        ? currentLevelId === "level4" || currentLevelId === "level5"
+          ? currentLevelId === "level4" && currentStageIndex === 3
+            ? "Level 4 Completed!"
+            : `${(currentLevelId === "level4" ? levelFourStages : levelDefinitions.level5.stages)[currentStageIndex].title} Complete!`
+          : `${levelName} Complete!`
+        : "Congratulations!";
     completionSubtitle.textContent = completedLevel && currentLevelId === "level2"
       ? "You matched all four shapes!"
       : completedLevel && currentLevelId === "level3"
         ? `You completed all ${totalRounds} mixed-shape challenges!`
+        : completedLevel && currentLevelId === "level5"
+          ? "You identified all four rotated shapes!"
         : completedLevel && currentLevelId === "level4"
           ? currentStageIndex === 1
             ? "You recalled all four shape sequences!"
@@ -1461,9 +1631,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? "You completed all four Memory Challenge stages!"
                 : "You remembered all four shapes!"
         : "You completed all puzzles!";
-    nextStageButton.classList.toggle("hidden", currentLevelId !== "level4" || !completedLevel);
-    if (currentLevelId === "level4" && completedLevel) {
-      nextStageButton.textContent = currentStageIndex === levelFourStages.length - 1
+    nextStageButton.classList.toggle("hidden", !["level4", "level5"].includes(currentLevelId) || !completedLevel);
+    if (["level4", "level5"].includes(currentLevelId) && completedLevel) {
+      const currentStages = currentLevelId === "level4" ? levelFourStages : levelDefinitions.level5.stages;
+      nextStageButton.textContent = currentStageIndex === currentStages.length - 1
         ? "Back to Stages"
         : "Next Stage";
     }
@@ -1474,13 +1645,18 @@ document.addEventListener("DOMContentLoaded", () => {
     if (currentScore === totalRounds * pointsPerCorrect) {
       unlockAchievement("perfect-score");
     }
-    if (currentLevelId === "level2" && completedLevel && !unlockedLevels.has("level3")) {
-      unlockedLevels.add("level3");
-      saveUnlockedLevels();
+    if (currentLevelId === "level2" && completedLevel) {
+      unlockLevel("level3");
     }
-    if (currentLevelId === "level3" && completedLevel && !unlockedLevels.has("level4")) {
-      unlockedLevels.add("level4");
-      saveUnlockedLevels();
+    if (currentLevelId === "level3" && completedLevel) {
+      unlockLevel("level4");
+    }
+    const unlockedLevel5 = currentLevelId === "level4"
+      && currentStageIndex === levelFourStages.length - 1
+      && completedLevel
+      && unlockLevel("level5");
+    if (unlockedLevel5) {
+      completionSubtitle.textContent = "You completed all four Memory Challenge stages! Level 5 is now unlocked.";
     }
     playGameSound("game-complete");
     renderAchievementRewards();
@@ -1523,9 +1699,19 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log("SHADOW CODE: Memory Challenge stage selection opened.");
   }
 
+  function openAdvancedStageSelect(message = "") {
+    advancedStageSelectStatus.textContent = message;
+    showScreen(advancedStageSelectScreen);
+    console.log("SHADOW CODE: Advanced Puzzle stage selection opened.");
+  }
+
   function goBackFromGame() {
     if (currentLevelId === "level4") {
       openMemoryStageSelect();
+      return;
+    }
+    if (currentLevelId === "level5") {
+      openAdvancedStageSelect();
       return;
     }
     goToLevelSelect();
@@ -1534,6 +1720,10 @@ document.addEventListener("DOMContentLoaded", () => {
   function goBackFromCompletion() {
     if (currentLevelId === "level4") {
       openMemoryStageSelect();
+      return;
+    }
+    if (currentLevelId === "level5") {
+      openAdvancedStageSelect();
       return;
     }
     goToLevelSelect();
@@ -1611,6 +1801,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (level4Button) {
     level4Button.addEventListener("click", () => startMemoryStage(0));
   }
+  if (level5Button) {
+    level5Button.addEventListener("click", () => startLevel("level5"));
+  }
   if (memoryStage1Button) {
     memoryStage1Button.addEventListener("click", () => startMemoryStage(0));
   }
@@ -1625,6 +1818,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (memoryStagesBackButton) {
     memoryStagesBackButton.addEventListener("click", openLevelSelect);
+  }
+  if (advancedStage1Button) {
+    advancedStage1Button.addEventListener("click", () => startAdvancedStage(0));
+  }
+  if (advancedStagesBackButton) {
+    advancedStagesBackButton.addEventListener("click", openLevelSelect);
   }
   if (checkButton) {
     checkButton.addEventListener("click", checkAnswer);
@@ -1645,6 +1844,8 @@ document.addEventListener("DOMContentLoaded", () => {
     playAgainButton.addEventListener("click", () => {
       if (currentLevelId === "level4") {
         startMemoryStage(currentStageIndex);
+      } else if (currentLevelId === "level5") {
+        startAdvancedStage(currentStageIndex);
       } else {
         startLevel(currentLevelId);
       }
@@ -1653,12 +1854,17 @@ document.addEventListener("DOMContentLoaded", () => {
   if (nextStageButton) {
     nextStageButton.addEventListener("click", () => {
       const nextStageIndex = currentStageIndex + 1;
-      if (levelFourStages[nextStageIndex] && levelFourStages[nextStageIndex].available) {
-        startMemoryStage(nextStageIndex);
-      } else if (currentStageIndex === levelFourStages.length - 1) {
-        openMemoryStageSelect("All four Memory Challenge stages are complete.");
+      const currentStages = currentLevelId === "level4" ? levelFourStages : levelDefinitions.level5.stages;
+      const stageSelect = currentLevelId === "level4" ? openMemoryStageSelect : openAdvancedStageSelect;
+      const startStage = currentLevelId === "level4" ? startMemoryStage : startAdvancedStage;
+      if (currentStages[nextStageIndex] && currentStages[nextStageIndex].available) {
+        startStage(nextStageIndex);
+      } else if (currentStageIndex === currentStages.length - 1) {
+        stageSelect(currentLevelId === "level4"
+          ? "All four Memory Challenge stages are complete."
+          : "All available Advanced Puzzle stages are complete.");
       } else {
-        openMemoryStageSelect(`Stage ${nextStageIndex + 1} is coming soon.`);
+        stageSelect(`Stage ${nextStageIndex + 1} is coming soon.`);
       }
     });
   }
@@ -1666,6 +1872,8 @@ document.addEventListener("DOMContentLoaded", () => {
     completionRestartButton.addEventListener("click", () => {
       if (currentLevelId === "level4") {
         startMemoryStage(currentStageIndex);
+      } else if (currentLevelId === "level5") {
+        startAdvancedStage(currentStageIndex);
       } else {
         startLevel(currentLevelId);
       }
