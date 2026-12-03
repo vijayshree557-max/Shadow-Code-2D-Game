@@ -37,6 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const starRatingLabel = document.getElementById("star-rating-label");
   const achievementList = document.getElementById("achievement-list");
   const achievementNotification = document.getElementById("achievement-notification");
+  const soundToggleButtons = document.querySelectorAll(".sound-toggle");
   const gameStatus = document.getElementById("game-status");
   const canvasWrapper = document.querySelector(".canvas-wrapper");
   const canvas = document.getElementById("game-canvas");
@@ -50,10 +51,14 @@ document.addEventListener("DOMContentLoaded", () => {
   let selectedOptionIndex = null;
   let hoveredOptionIndex = null;
   let statusTimeoutId = null;
+  const soundPreferenceKey = "shadow-code-sound-enabled-v1";
+  let soundEnabled = loadSoundPreference();
+  let audioContext = null;
+  let isCompactCanvas = window.matchMedia("(max-width: 560px)").matches;
 
   // Ensure the Canvas has proper internal dimensions
   canvas.width = 800;
-  canvas.height = 500;
+  canvas.height = isCompactCanvas ? 640 : 500;
 
   // Get the 2D drawing context from the HTML5 Canvas
   const ctx = canvas.getContext("2d");
@@ -61,8 +66,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // Layout definitions for the clickable shadow options below the current target
   let shadowOptions = [];
   function generateShadowOptions() {
-    const cardWidth = 168;
-    const sidePadding = 40;
+    const cardWidth = isCompactCanvas ? 300 : 168;
+    const sidePadding = isCompactCanvas ? 86 : 40;
     const shuffledObjects = [...puzzleObjects];
     for (let index = shuffledObjects.length - 1; index > 0; index -= 1) {
       const randomIndex = Math.floor(Math.random() * (index + 1));
@@ -79,10 +84,14 @@ document.addEventListener("DOMContentLoaded", () => {
     shadowOptions = shuffledObjects.map((obj, i) => ({
       id: obj.id,
       label: `OPTION ${i + 1}`,
-      x: startX + i * (cardWidth + gap),
-      y: 268,
+      x: isCompactCanvas ? startX + (i % 2) * 328 : startX + i * (cardWidth + gap),
+      y: isCompactCanvas ? 280 + Math.floor(i / 2) * 168 : 268,
       width: cardWidth,
-      height: 192
+      height: isCompactCanvas ? 156 : 192,
+      shapeSize: isCompactCanvas ? 37 : 54,
+      shapeOffsetY: isCompactCanvas ? 58 : 84,
+      labelFontSize: isCompactCanvas ? 24 : 15,
+      labelOffset: isCompactCanvas ? 18 : 22
     }));
   }
 
@@ -90,6 +99,85 @@ document.addEventListener("DOMContentLoaded", () => {
   function updateHud() {
     levelDisplay.textContent = `Round ${currentRoundIndex + 1} / ${totalRounds}`;
     scoreDisplay.textContent = `Score: ${currentScore}`;
+  }
+
+  function loadSoundPreference() {
+    try {
+      return localStorage.getItem(soundPreferenceKey) !== "false";
+    } catch (error) {
+      return true;
+    }
+  }
+
+  function updateSoundToggleButtons() {
+    soundToggleButtons.forEach((button) => {
+      button.textContent = `Sound: ${soundEnabled ? "On" : "Off"}`;
+      button.setAttribute("aria-pressed", String(soundEnabled));
+      button.setAttribute("aria-label", `Sound effects ${soundEnabled ? "on" : "off"}`);
+    });
+  }
+
+  function setSoundEnabled(enabled) {
+    soundEnabled = enabled;
+    updateSoundToggleButtons();
+    try {
+      localStorage.setItem(soundPreferenceKey, String(soundEnabled));
+    } catch (error) {
+      console.warn("SHADOW CODE: Could not save sound preference.", error);
+    }
+    if (soundEnabled) {
+      playGameSound("button");
+    }
+  }
+
+  function playTone(frequency, duration, waveform, offset, volume) {
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) {
+      return;
+    }
+
+    try {
+      if (!audioContext) {
+        audioContext = new AudioContextConstructor();
+      }
+      if (audioContext.state === "suspended") {
+        audioContext.resume().catch(() => {});
+      }
+
+      const startTime = audioContext.currentTime + offset;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = waveform;
+      oscillator.frequency.setValueAtTime(frequency, startTime);
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(startTime);
+      oscillator.stop(startTime + duration + 0.01);
+    } catch (error) {
+      console.warn("SHADOW CODE: Audio playback is unavailable.", error);
+    }
+  }
+
+  function playGameSound(soundName) {
+    if (!soundEnabled) {
+      return;
+    }
+
+    const soundNotes = {
+      button: [[520, 0.045, "sine", 0, 0.025]],
+      correct: [[660, 0.075, "sine", 0, 0.04], [880, 0.11, "sine", 0.07, 0.04]],
+      incorrect: [[245, 0.16, "triangle", 0, 0.035]],
+      "puzzle-complete": [[523, 0.08, "sine", 0, 0.035], [659, 0.08, "sine", 0.075, 0.035], [784, 0.13, "sine", 0.15, 0.035]],
+      achievement: [[740, 0.08, "sine", 0, 0.035], [988, 0.12, "sine", 0.075, 0.04]],
+      "game-complete": [[523, 0.11, "sine", 0, 0.035], [659, 0.11, "sine", 0.1, 0.035], [784, 0.11, "sine", 0.2, 0.035], [1046, 0.2, "sine", 0.3, 0.04]]
+    };
+
+    (soundNotes[soundName] || []).forEach((note) => {
+      playTone(...note);
+    });
   }
 
   // Trace a rounded rectangle path for clean puzzle cards and panels
@@ -303,7 +391,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // Draw one clickable shadow option card below the current target
   function drawShadowOptionCard(option, isSelected, isHovered) {
     const centerX = option.x + option.width / 2;
-    const shapeCenterY = option.y + 84;
+    const shapeSize = option.shapeSize || 54;
+    const shapeCenterY = option.y + (option.shapeOffsetY || 84);
+    const spotlightRadius = shapeSize + 14;
 
     ctx.save();
 
@@ -355,7 +445,7 @@ document.addEventListener("DOMContentLoaded", () => {
       10,
       centerX,
       shapeCenterY,
-      68
+      spotlightRadius
     );
     spotlight.addColorStop(
       0,
@@ -364,14 +454,14 @@ document.addEventListener("DOMContentLoaded", () => {
     spotlight.addColorStop(1, "rgba(15, 23, 42, 0)");
     ctx.fillStyle = spotlight;
     ctx.beginPath();
-    ctx.arc(centerX, shapeCenterY, 68, 0, Math.PI * 2);
+    ctx.arc(centerX, shapeCenterY, spotlightRadius, 0, Math.PI * 2);
     ctx.fill();
 
     // Dark shadow silhouette
     ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
     ctx.shadowBlur = 12;
     ctx.shadowOffsetY = 4;
-    traceShapeById(option.id, centerX, shapeCenterY, 54);
+    traceShapeById(option.id, centerX, shapeCenterY, shapeSize);
     ctx.fillStyle = "#060411";
     ctx.fill();
 
@@ -388,8 +478,8 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = isSelected ? "#f3e8ff" : "#cbd5e1";
-    ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(option.label, centerX, option.y + option.height - 22);
+    ctx.font = `bold ${option.labelFontSize || 15}px "Segoe UI", system-ui, sans-serif`;
+    ctx.fillText(option.label, centerX, option.y + option.height - (option.labelOffset || 22));
 
     ctx.restore();
   }
@@ -592,6 +682,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     unlockedAchievementIds.add(achievementId);
     saveUnlockedAchievementIds();
+    playGameSound("achievement");
     achievementNotificationQueue.push(achievement);
     showNextAchievementNotification();
   }
@@ -646,6 +737,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (selectedOption.id === targetShapeId) {
       if (!puzzleSolved) {
         puzzleSolved = true;
+        playGameSound("correct");
         if (!completedRounds.has(currentRoundIndex)) {
           const isFirstCompletedPuzzle = completedRounds.size === 0;
           completedRounds.add(currentRoundIndex);
@@ -662,6 +754,7 @@ document.addEventListener("DOMContentLoaded", () => {
       setStatusMessage("Correct! Great job!", "status-success");
       console.log(`SHADOW CODE: Correct shadow selected. Score: ${currentScore}`);
     } else {
+      playGameSound("incorrect");
       setStatusMessage("Wrong answer! Try again!", "status-error");
       console.log(`SHADOW CODE: Wrong shadow selected. Score: ${currentScore}`);
     }
@@ -692,7 +785,12 @@ document.addEventListener("DOMContentLoaded", () => {
     hoveredOptionIndex = null;
     allScreens.forEach((screen) => {
       if (screen) {
+        screen.classList.remove("screen-enter");
         screen.classList.toggle("hidden", screen !== targetScreen);
+        if (screen === targetScreen) {
+          void screen.offsetWidth;
+          screen.classList.add("screen-enter");
+        }
       }
     });
   }
@@ -701,6 +799,20 @@ document.addEventListener("DOMContentLoaded", () => {
     canvasWrapper.classList.remove("round-transition");
     void canvasWrapper.offsetWidth;
     canvasWrapper.classList.add("round-transition");
+  }
+
+  function handleCanvasResize() {
+    const compactLayout = window.matchMedia("(max-width: 560px)").matches;
+    if (compactLayout === isCompactCanvas) {
+      return;
+    }
+
+    isCompactCanvas = compactLayout;
+    canvas.height = isCompactCanvas ? 640 : 500;
+    selectedOptionIndex = null;
+    hoveredOptionIndex = null;
+    generateShadowOptions();
+    drawPuzzleScene();
   }
 
   function loadCurrentRound(animate = false) {
@@ -738,6 +850,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (currentScore === totalRounds * pointsPerCorrect) {
       unlockAchievement("perfect-score");
     }
+    playGameSound("game-complete");
     renderAchievementRewards();
     showScreen(completionScreen);
     completionScreen.classList.remove("results-enter");
@@ -749,6 +862,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!puzzleSolved) {
       return;
     }
+    playGameSound("puzzle-complete");
     if (currentRoundIndex + 1 >= totalRounds) {
       showCompletionScreen();
       return;
@@ -795,6 +909,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Initialize shadow options before the first render
   generateShadowOptions();
+  updateSoundToggleButtons();
 
   // Initialize HUD, Canvas puzzle display, and Main Menu view, then attach listeners
   updateHud();
@@ -804,6 +919,7 @@ document.addEventListener("DOMContentLoaded", () => {
   canvas.addEventListener("click", handleCanvasClick);
   canvas.addEventListener("mousemove", handleCanvasMouseMove);
   canvas.addEventListener("mouseleave", handleCanvasMouseLeave);
+  window.addEventListener("resize", handleCanvasResize);
 
   if (startButton) {
     startButton.addEventListener("click", startGame);
@@ -841,6 +957,20 @@ document.addEventListener("DOMContentLoaded", () => {
   if (completionHomeButton) {
     completionHomeButton.addEventListener("click", goHome);
   }
+  soundToggleButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      setSoundEnabled(!soundEnabled);
+    });
+  });
+
+  document.addEventListener("click", (event) => {
+    const clickedButton = event.target instanceof Element
+      ? event.target.closest("button")
+      : null;
+    if (clickedButton && !clickedButton.classList.contains("sound-toggle")) {
+      playGameSound("button");
+    }
+  });
 
   console.log("SHADOW CODE: Reusable puzzle objects and game systems loaded successfully.");
 });

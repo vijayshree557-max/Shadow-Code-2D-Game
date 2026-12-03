@@ -7,6 +7,11 @@
   padding: 0;
 }
 
+html {
+  width: 100%;
+  overflow-x: hidden;
+}
+
 /* Dark purple and blue puzzle-game color palette */
 :root {
   --bg-deep: #090b1a;
@@ -21,6 +26,7 @@
 }
 
 body {
+  width: 100%;
   min-height: 100vh;
   font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--text-main);
@@ -37,10 +43,28 @@ body {
 /* Responsive centered container */
 .game-container {
   width: 100%;
+  min-width: 0;
   max-width: 840px;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+button {
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled):active {
+  filter: brightness(1.08);
+}
+
+.sound-toggle {
+  white-space: nowrap;
+}
+
+.screen-enter {
+  animation: screenEnter 0.26s ease-out both;
 }
 
 /* Utility class to toggle screens */
