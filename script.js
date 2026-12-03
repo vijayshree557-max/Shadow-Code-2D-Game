@@ -25,6 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const level2Button = document.getElementById("level-2-button");
   const level3Button = document.getElementById("level-3-button");
   const levelSelectStatus = document.getElementById("level-select-status");
+  const puzzleInstruction = document.getElementById("puzzle-instruction");
 
   const checkButton = document.getElementById("check-button");
   const nextPuzzleButton = document.getElementById("next-puzzle-button");
@@ -80,21 +81,27 @@ document.addEventListener("DOMContentLoaded", () => {
     const cardWidth = isCompactCanvas ? 300 : 168;
     const sidePadding = isCompactCanvas ? 86 : 40;
     const levelDefinition = levelDefinitions[currentLevelId];
-    const shuffledObjects = levelDefinition.optionShapeIds.map(getPuzzleObjectById);
-    for (let index = shuffledObjects.length - 1; index > 0; index -= 1) {
+    const currentRound = currentLevelId === "level3"
+      ? levelDefinition.rounds[currentRoundIndex]
+      : null;
+    const options = currentRound
+      ? currentRound.options.map((option) => ({ ...option, shapeIds: [...option.shapeIds] }))
+      : levelDefinition.optionShapeIds.map((id) => ({ id, shapeIds: [id] }));
+    for (let index = options.length - 1; index > 0; index -= 1) {
       const randomIndex = Math.floor(Math.random() * (index + 1));
-      [shuffledObjects[index], shuffledObjects[randomIndex]] = [
-        shuffledObjects[randomIndex],
-        shuffledObjects[index]
+      [options[index], options[randomIndex]] = [
+        options[randomIndex],
+        options[index]
       ];
     }
-    const optionCount = shuffledObjects.length;
+    const optionCount = options.length;
     const gap = optionCount > 1
       ? (canvas.width - sidePadding * 2 - cardWidth * optionCount) / (optionCount - 1)
       : 0;
     const startX = sidePadding;
-    shadowOptions = shuffledObjects.map((obj, i) => ({
-      id: obj.id,
+    shadowOptions = options.map((option, i) => ({
+      id: option.id,
+      shapeIds: option.shapeIds,
       label: `OPTION ${i + 1}`,
       x: isCompactCanvas ? startX + (i % 2) * 328 : startX + i * (cardWidth + gap),
       y: isCompactCanvas ? 280 + Math.floor(i / 2) * 168 : 268,
@@ -109,9 +116,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Update the Level and Score displays in the game header
   function updateHud() {
+    const levelNumber = currentLevelId === "level1" ? 1 : currentLevelId === "level2" ? 2 : 3;
     levelDisplay.textContent = currentLevelId === "level1"
       ? `Round ${currentRoundIndex + 1} / ${totalRounds}`
-      : `Level 2 • Puzzle ${currentRoundIndex + 1} / ${totalRounds}`;
+      : `Level ${levelNumber} • Puzzle ${currentRoundIndex + 1} / ${totalRounds}`;
     scoreDisplay.textContent = `Score: ${currentScore}`;
   }
 
@@ -338,6 +346,57 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   ];
 
+  const levelThreeRounds = [
+    {
+      id: "level3-pair-one",
+      instruction: "Match the pair in order: triangle on the left, circle on the right.",
+      targetShapeIds: ["triangle", "circle"],
+      correctOptionId: "level3-pair-one-correct",
+      options: [
+        { id: "level3-pair-one-correct", shapeIds: ["triangle", "circle"] },
+        { id: "level3-pair-one-reversed", shapeIds: ["circle", "triangle"] },
+        { id: "level3-pair-one-square", shapeIds: ["triangle", "square"] },
+        { id: "level3-pair-one-star", shapeIds: ["star", "circle"] }
+      ]
+    },
+    {
+      id: "level3-pair-two",
+      instruction: "Match the pair in order: pentagon first, diamond second.",
+      targetShapeIds: ["pentagon", "diamond"],
+      correctOptionId: "level3-pair-two-correct",
+      options: [
+        { id: "level3-pair-two-correct", shapeIds: ["pentagon", "diamond"] },
+        { id: "level3-pair-two-reversed", shapeIds: ["diamond", "pentagon"] },
+        { id: "level3-pair-two-hexagon", shapeIds: ["pentagon", "hexagon"] },
+        { id: "level3-pair-two-circle", shapeIds: ["circle", "diamond"] }
+      ]
+    },
+    {
+      id: "level3-trio-one",
+      instruction: "Match all three, from left to right: star, circle, then triangle.",
+      targetShapeIds: ["star", "circle", "triangle"],
+      correctOptionId: "level3-trio-one-correct",
+      options: [
+        { id: "level3-trio-one-correct", shapeIds: ["star", "circle", "triangle"] },
+        { id: "level3-trio-one-reordered", shapeIds: ["star", "triangle", "circle"] },
+        { id: "level3-trio-one-square", shapeIds: ["star", "square", "triangle"] },
+        { id: "level3-trio-one-circle", shapeIds: ["circle", "star", "triangle"] }
+      ]
+    },
+    {
+      id: "level3-trio-two",
+      instruction: "Match all three, from left to right: hexagon, diamond, then square.",
+      targetShapeIds: ["hexagon", "diamond", "square"],
+      correctOptionId: "level3-trio-two-correct",
+      options: [
+        { id: "level3-trio-two-correct", shapeIds: ["hexagon", "diamond", "square"] },
+        { id: "level3-trio-two-reversed", shapeIds: ["hexagon", "square", "diamond"] },
+        { id: "level3-trio-two-triangle", shapeIds: ["hexagon", "triangle", "square"] },
+        { id: "level3-trio-two-pentagon", shapeIds: ["pentagon", "diamond", "square"] }
+      ]
+    }
+  ];
+
   const levelDefinitions = {
     level1: {
       rounds: ["star", "circle", "square", "triangle"],
@@ -346,6 +405,9 @@ document.addEventListener("DOMContentLoaded", () => {
     level2: {
       rounds: ["rectangle", "diamond", "pentagon", "hexagon"],
       optionShapeIds: ["rectangle", "diamond", "pentagon", "hexagon"]
+    },
+    level3: {
+      rounds: levelThreeRounds
     }
   };
   let puzzleRounds = levelDefinitions.level1.rounds;
@@ -396,8 +458,8 @@ document.addEventListener("DOMContentLoaded", () => {
       level3Button.disabled = !level3Unlocked;
       level3Button.classList.toggle("level-unlocked", level3Unlocked);
       level3Button.classList.toggle("level-locked", !level3Unlocked);
-      level3Button.querySelector(".level-name").textContent = level3Unlocked ? "Next Stage" : "Locked";
-      level3Button.querySelector(".level-tag").textContent = level3Unlocked ? "Unlocked" : "Coming Soon";
+      level3Button.querySelector(".level-name").textContent = level3Unlocked ? "Mixed Shapes" : "Locked";
+      level3Button.querySelector(".level-tag").textContent = level3Unlocked ? "Play" : "Coming Soon";
     }
   }
 
@@ -450,8 +512,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Draw only the current round's target prominently above the shadow choices.
   function drawCurrentTarget() {
-    const targetObject = getPuzzleObjectById(targetShapeId);
-    if (!targetObject) {
+    const mixedRound = currentLevelId === "level3"
+      ? levelThreeRounds[currentRoundIndex]
+      : null;
+    const targetObject = mixedRound ? null : getPuzzleObjectById(targetShapeId);
+    if (!mixedRound && !targetObject) {
       return;
     }
 
@@ -470,14 +535,62 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.fillText("CURRENT TARGET", canvas.width / 2, 52);
     ctx.restore();
 
-    drawPuzzleObject(targetObject, canvas.width / 2, 120, 58);
+    const targetShapeIds = mixedRound ? mixedRound.targetShapeIds : [targetObject.id];
+    if (mixedRound) {
+      getShapeCompositionLayout(targetShapeIds, canvas.width / 2, 120, 154, 58)
+        .forEach(({ shapeId, x, size }) => {
+          drawPuzzleObject(getPuzzleObjectById(shapeId), x, 120, size);
+        });
+    } else {
+      drawPuzzleObject(targetObject, canvas.width / 2, 120, 58);
+    }
 
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#f8fafc";
-    ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(targetObject.label, canvas.width / 2, 194);
+    ctx.font = `bold ${mixedRound ? 15 : 18}px "Segoe UI", system-ui, sans-serif`;
+    const targetLabel = targetShapeIds
+      .map((shapeId) => getPuzzleObjectById(shapeId).label)
+      .join(" + ");
+    ctx.fillText(targetLabel, canvas.width / 2, 194);
+    ctx.restore();
+  }
+
+  function drawShapeComposition(shapeIds, centerX, centerY, maxSpan, baseSize, isSelected) {
+    getShapeCompositionLayout(shapeIds, centerX, centerY, maxSpan, baseSize)
+      .forEach(({ shapeId, x, size }) => {
+        drawShadowShape(shapeId, x, centerY, size, isSelected);
+      });
+  }
+
+  function getShapeCompositionLayout(shapeIds, centerX, centerY, maxSpan, baseSize) {
+    const shapeCount = shapeIds.length;
+    const size = shapeCount === 1 ? baseSize : baseSize * (shapeCount === 2 ? 0.64 : 0.48);
+    const spacing = shapeCount > 1 ? Math.min(baseSize * 1.24, maxSpan / (shapeCount - 1)) : 0;
+    const firstX = centerX - (spacing * (shapeCount - 1)) / 2;
+    return shapeIds.map((shapeId, index) => ({
+      shapeId,
+      x: firstX + spacing * index,
+      size
+    }));
+  }
+
+  function drawShadowShape(shapeId, centerX, centerY, size, isSelected) {
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+    traceShapeById(shapeId, centerX, centerY, size);
+    ctx.fillStyle = "#060411";
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = isSelected
+      ? "rgba(216, 180, 254, 0.6)"
+      : "rgba(167, 139, 250, 0.35)";
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -550,22 +663,14 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.arc(centerX, shapeCenterY, spotlightRadius, 0, Math.PI * 2);
     ctx.fill();
 
-    // Dark shadow silhouette
-    ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 4;
-    traceShapeById(option.id, centerX, shapeCenterY, shapeSize);
-    ctx.fillStyle = "#060411";
-    ctx.fill();
-
-    // Subtle rim around the silhouette
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = isSelected
-      ? "rgba(216, 180, 254, 0.6)"
-      : "rgba(167, 139, 250, 0.35)";
-    ctx.stroke();
+    drawShapeComposition(
+      option.shapeIds || [option.id],
+      centerX,
+      shapeCenterY,
+      option.width - 44,
+      shapeSize,
+      isSelected
+    );
 
     // Option label at the bottom of the card
     ctx.textAlign = "center";
@@ -586,6 +691,10 @@ document.addEventListener("DOMContentLoaded", () => {
       gradient.addColorStop(0, "#10263a");
       gradient.addColorStop(0.55, "#31205e");
       gradient.addColorStop(1, "#172554");
+    } else if (currentLevelId === "level3") {
+      gradient.addColorStop(0, "#231044");
+      gradient.addColorStop(0.55, "#3b176f");
+      gradient.addColorStop(1, "#161b4c");
     } else {
       gradient.addColorStop(0, "#1a0b2e");
       gradient.addColorStop(0.55, "#2e1065");
@@ -628,7 +737,12 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#e2e8f0";
     ctx.font = 'bold 19px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(currentLevelId === "level2" ? "SHAPE CHALLENGE • MATCH THE SHADOW" : "MATCH THE SHADOW", canvas.width / 2, 247);
+    const prompt = currentLevelId === "level2"
+      ? "SHAPE CHALLENGE • MATCH THE SHADOW"
+      : currentLevelId === "level3"
+        ? "MIXED SHAPES • MATCH THE ARRANGEMENT"
+        : "MATCH THE SHADOW";
+    ctx.fillText(prompt, canvas.width / 2, 247);
     ctx.restore();
 
     // Bottom section: four separate clickable shadow options
@@ -914,7 +1028,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function loadCurrentRound(animate = false) {
-    targetShapeId = puzzleRounds[currentRoundIndex];
+    const round = puzzleRounds[currentRoundIndex];
+    targetShapeId = currentLevelId === "level3" ? round.correctOptionId : round;
+    puzzleInstruction.textContent = currentLevelId === "level3" ? round.instruction : "";
+    puzzleInstruction.classList.toggle("hidden", currentLevelId !== "level3");
     puzzleSolved = completedRounds.has(currentRoundIndex);
     selectedOptionIndex = null;
     hoveredOptionIndex = null;
@@ -929,11 +1046,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function startLevel(levelId) {
-    if (!levelDefinitions[levelId]) {
-      if (levelId === "level3" && unlockedLevels.has("level3")) {
-        levelSelectStatus.textContent = "Level 3 is unlocked and will be playable in a future update.";
-        return;
-      }
+    if (!levelDefinitions[levelId] || (levelId === "level3" && !unlockedLevels.has("level3"))) {
       return;
     }
     currentLevelId = levelId;
@@ -943,9 +1056,10 @@ document.addEventListener("DOMContentLoaded", () => {
     currentScore = 0;
     completedRounds.clear();
     gameScreen.classList.toggle("level-two-theme", currentLevelId === "level2");
+    gameScreen.classList.toggle("level-three-theme", currentLevelId === "level3");
     loadCurrentRound();
     showScreen(gameScreen);
-    console.log(`SHADOW CODE: ${currentLevelId === "level2" ? "Level 2" : "Level 1"} opened.`);
+    console.log(`SHADOW CODE: Level ${currentLevelId.slice(-1)} opened.`);
   }
 
   function startGame() {
@@ -955,12 +1069,24 @@ document.addEventListener("DOMContentLoaded", () => {
   function showCompletionScreen() {
     completionScore.textContent = `${currentScore} / ${totalRounds * pointsPerCorrect}`;
     completionCount.textContent = `${completedRounds.size} / ${totalRounds}`;
-    const levelTwoCompleted = currentLevelId === "level2" && completedRounds.size === totalRounds;
-    completionBadge.textContent = levelTwoCompleted ? "Level 2 Completed" : "All Rounds Complete";
-    completionTitle.textContent = levelTwoCompleted ? "Shape Challenge Complete!" : "Congratulations!";
-    completionSubtitle.textContent = levelTwoCompleted
+    const completedLevel = completedRounds.size === totalRounds;
+    const isMixedLevelCompletion = currentLevelId === "level2" || currentLevelId === "level3";
+    const levelName = currentLevelId === "level2"
+      ? "Shape Challenge"
+      : currentLevelId === "level3"
+        ? "Mixed Shapes"
+        : "Star Shadow";
+    completionBadge.textContent = completedLevel && isMixedLevelCompletion
+      ? `Level ${currentLevelId.slice(-1)} Completed`
+      : "All Rounds Complete";
+    completionTitle.textContent = completedLevel && isMixedLevelCompletion
+      ? `${levelName} Complete!`
+      : "Congratulations!";
+    completionSubtitle.textContent = completedLevel && currentLevelId === "level2"
       ? "You matched all four shapes!"
-      : "You completed all puzzles!";
+      : completedLevel && currentLevelId === "level3"
+        ? `You completed all ${totalRounds} mixed-shape challenges!`
+        : "You completed all puzzles!";
     renderStarRating(getShadowCodeStarRating(currentScore));
     if (completedRounds.size === totalRounds) {
       unlockAchievement("puzzle-master");
@@ -968,7 +1094,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (currentScore === totalRounds * pointsPerCorrect) {
       unlockAchievement("perfect-score");
     }
-    if (levelTwoCompleted && !unlockedLevels.has("level3")) {
+    if (currentLevelId === "level2" && completedLevel && !unlockedLevels.has("level3")) {
       unlockedLevels.add("level3");
       saveUnlockedLevels();
     }
