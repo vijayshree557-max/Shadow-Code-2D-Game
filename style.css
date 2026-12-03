@@ -457,6 +457,23 @@ button:not(:disabled):active {
   background-image: linear-gradient(90deg, #c4b5fd, #a78bfa, #e9d5ff);
 }
 
+.game-screen.level-five-theme .game-header,
+.game-screen.level-five-theme .canvas-wrapper {
+  border-color: rgba(232, 121, 249, 0.7);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.55),
+    0 0 30px rgba(217, 70, 239, 0.2);
+}
+
+.game-screen.level-five-theme .game-header-title {
+  background-image: linear-gradient(90deg, #e9d5ff, #f0abfc, #c4b5fd);
+}
+
+.game-screen.level-five-theme .puzzle-instruction {
+  border-color: rgba(232, 121, 249, 0.62);
+  background: linear-gradient(120deg, rgba(112, 26, 117, 0.5), rgba(30, 27, 75, 0.78));
+}
+
 .memory-stage-grid {
   max-width: 700px;
 }
