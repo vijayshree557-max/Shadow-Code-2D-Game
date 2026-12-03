@@ -37,6 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const memoryStageSelectStatus = document.getElementById("memory-stage-select-status");
   const advancedStage1Button = document.getElementById("advanced-stage-1-button");
   const advancedStage2Button = document.getElementById("advanced-stage-2-button");
+  const advancedStage3Button = document.getElementById("advanced-stage-3-button");
   const advancedStagesBackButton = document.getElementById("advanced-stages-back-button");
   const advancedStageSelectStatus = document.getElementById("advanced-stage-select-status");
   const puzzleInstruction = document.getElementById("puzzle-instruction");
@@ -597,7 +598,49 @@ document.addEventListener("DOMContentLoaded", () => {
             }
           ]
         },
-        { id: "mirror-rotation", title: "Mirror Rotation", available: false, rounds: [] },
+        {
+          id: "odd-shadow-out",
+          title: "Odd Shadow Out",
+          available: true,
+          rounds: [
+            {
+              correctOptionId: "level5-stage3-round1-diamond",
+              options: [
+                { id: "level5-stage3-round1-triangle-a", shapeId: "triangle" },
+                { id: "level5-stage3-round1-triangle-b", shapeId: "triangle" },
+                { id: "level5-stage3-round1-diamond", shapeId: "diamond" },
+                { id: "level5-stage3-round1-triangle-c", shapeId: "triangle" }
+              ]
+            },
+            {
+              correctOptionId: "level5-stage3-round2-pentagon",
+              options: [
+                { id: "level5-stage3-round2-hexagon-a", shapeId: "hexagon" },
+                { id: "level5-stage3-round2-hexagon-b", shapeId: "hexagon" },
+                { id: "level5-stage3-round2-pentagon", shapeId: "pentagon" },
+                { id: "level5-stage3-round2-hexagon-c", shapeId: "hexagon" }
+              ]
+            },
+            {
+              correctOptionId: "level5-stage3-round3-pentagon",
+              options: [
+                { id: "level5-stage3-round3-hexagon-a", shapeId: "hexagon" },
+                { id: "level5-stage3-round3-pentagon", shapeId: "pentagon" },
+                { id: "level5-stage3-round3-hexagon-b", shapeId: "hexagon" },
+                { id: "level5-stage3-round3-hexagon-c", shapeId: "hexagon" }
+              ]
+            },
+            {
+              correctOptionId: "level5-stage3-round4-rectangle",
+              options: [
+                { id: "level5-stage3-round4-square-a", shapeId: "square" },
+                { id: "level5-stage3-round4-rectangle", shapeId: "rectangle" },
+                { id: "level5-stage3-round4-square-b", shapeId: "square" },
+                { id: "level5-stage3-round4-square-c", shapeId: "square" }
+              ]
+            }
+          ]
+        },
         { id: "rotation-master", title: "Rotation Master", available: false, rounds: [] }
       ]
     }
@@ -738,6 +781,29 @@ document.addEventListener("DOMContentLoaded", () => {
   function drawCurrentTarget() {
     if (currentLevelId === "level5") {
       const round = puzzleRounds[currentRoundIndex];
+      if (currentStageIndex === 2) {
+        ctx.save();
+        traceRoundedRect(250, 28, 300, 194, 18);
+        ctx.fillStyle = "rgba(30, 27, 75, 0.76)";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(192, 132, 252, 0.55)";
+        ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#c4b5fd";
+        ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText("ODD SHADOW OUT", canvas.width / 2, 70);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = 'bold 20px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText("Which shadow is different?", canvas.width / 2, 122);
+        ctx.fillStyle = "#e9d5ff";
+        ctx.font = '15px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText("Select one of the four silhouettes below.", canvas.width / 2, 174);
+        ctx.restore();
+        return;
+      }
+
       if (currentStageIndex === 1) {
         ctx.save();
         traceRoundedRect(250, 28, 300, 194, 18);
@@ -1077,7 +1143,9 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.arc(centerX, shapeCenterY, spotlightRadius, 0, Math.PI * 2);
     ctx.fill();
 
-    if (currentLevelId === "level5") {
+    if (currentLevelId === "level5" && currentStageIndex === 2) {
+      drawShadowShape(option.shapeId, centerX, shapeCenterY, shapeSize, isSelected);
+    } else if (currentLevelId === "level5") {
       drawPuzzleObject(getPuzzleObjectById(option.shapeId), centerX, shapeCenterY, shapeSize, option.rotation);
     } else if (currentLevelId === "level4" && currentStageIndex >= 1) {
       drawPuzzleObject(getPuzzleObjectById(option.id), centerX, shapeCenterY, shapeSize);
@@ -1178,7 +1246,9 @@ document.addEventListener("DOMContentLoaded", () => {
         : currentLevelId === "level5"
           ? currentStageIndex === 1
             ? "MISSING SHAPE • COMPLETE THE SEQUENCE"
-            : "ADVANCED PUZZLE • IDENTIFY THE ROTATION"
+            : currentStageIndex === 2
+              ? "ODD SHADOW OUT • FIND THE DIFFERENT SHAPE"
+              : "ADVANCED PUZZLE • IDENTIFY THE ROTATION"
         : "MATCH THE SHADOW";
     ctx.fillText(prompt, canvas.width / 2, 247);
     ctx.restore();
@@ -1410,6 +1480,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Validate the selected shadow against the current round target.
   function checkAnswer() {
     const isMissingShapeSequence = currentLevelId === "level5" && currentStageIndex === 1;
+    const isOddShadowOut = currentLevelId === "level5" && currentStageIndex === 2;
     const isMemorySequence = currentLevelId === "level4" && currentStageIndex === 1;
     const isColorRecall = currentLevelId === "level4" && currentStageIndex === 2;
     const isMemoryMaster = currentLevelId === "level4" && currentStageIndex === 3;
@@ -1426,7 +1497,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (!isOrderedMemoryMatch && selectedOptionIndex === null) {
       setStatusMessage(
-        isMissingShapeSequence ? "Please select a shape first." : "Please select a shadow first.",
+        isMissingShapeSequence
+          ? "Please select a shape first."
+          : isOddShadowOut ? "Please select the shadow that looks different." : "Please select a shadow first.",
         "status-warning"
       );
       console.log(`SHADOW CODE: Check Answer clicked with no ${isMissingShapeSequence ? "shape" : "shadow"} selected.`);
@@ -1456,6 +1529,8 @@ document.addEventListener("DOMContentLoaded", () => {
       setStatusMessage(
         isMissingShapeSequence
           ? "Correct! You found the missing shape in the sequence."
+          : isOddShadowOut
+            ? "Correct! You found the odd shadow out."
           : isColorRecall
           ? "Correct matches! You remembered every color."
           : isMemoryMaster
@@ -1469,6 +1544,8 @@ document.addEventListener("DOMContentLoaded", () => {
       setStatusMessage(
         isMissingShapeSequence
           ? "Not quite. Look for the shape pattern and try again."
+          : isOddShadowOut
+            ? "Not quite. Compare the silhouettes and try again."
           : isColorRecall
           ? "Not quite. Recheck which color belongs to each shadow."
           : isMemoryMaster
@@ -1567,7 +1644,9 @@ document.addEventListener("DOMContentLoaded", () => {
       : currentLevelId === "level5"
         ? currentStageIndex === 1
           ? "Study the sequence and its repeating pattern. Select the shape that belongs in the empty space, then check your answer."
-          : "Compare the target shape's orientation with the four options. Select the option rotated the same way, then check your answer."
+          : currentStageIndex === 2
+            ? "Compare the four dark silhouettes and select the one that differs from the other three. Then check your answer."
+            : "Compare the target shape's orientation with the four options. Select the option rotated the same way, then check your answer."
       : isMemoryStage
         ? isMemorySequence
           ? "Watch three shapes appear one at a time. Then select them in the same order."
@@ -1728,7 +1807,9 @@ document.addEventListener("DOMContentLoaded", () => {
         : completedLevel && currentLevelId === "level5"
           ? currentStageIndex === 1
             ? "You completed all four missing-shape sequences!"
-            : "You identified all four rotated shapes!"
+            : currentStageIndex === 2
+              ? "You found the odd shadow in all four puzzles!"
+              : "You identified all four rotated shapes!"
         : completedLevel && currentLevelId === "level4"
           ? currentStageIndex === 1
             ? "You recalled all four shape sequences!"
@@ -1931,6 +2012,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (advancedStage2Button) {
     advancedStage2Button.addEventListener("click", () => startAdvancedStage(1));
+  }
+  if (advancedStage3Button) {
+    advancedStage3Button.addEventListener("click", () => startAdvancedStage(2));
   }
   if (advancedStagesBackButton) {
     advancedStagesBackButton.addEventListener("click", openLevelSelect);
