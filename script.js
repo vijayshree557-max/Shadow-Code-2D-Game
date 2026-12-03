@@ -472,10 +472,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const validLevels = Array.isArray(savedLevels)
         ? savedLevels.filter((levelId) => ["level1", "level2", "level3", "level4"].includes(levelId))
         : [];
-      return new Set(["level1", "level2", ...validLevels]);
+      return new Set(["level1", "level2", "level4", ...validLevels]);
     } catch (error) {
       console.warn("SHADOW CODE: Could not load unlocked levels.", error);
-      return new Set(["level1", "level2"]);
+      return new Set(["level1", "level2", "level4"]);
     }
   }
 
@@ -1364,7 +1364,7 @@ document.addEventListener("DOMContentLoaded", () => {
     level3Button.addEventListener("click", () => startLevel("level3"));
   }
   if (level4Button) {
-    level4Button.addEventListener("click", () => startLevel("level4"));
+    level4Button.addEventListener("click", () => startMemoryStage(0));
   }
   if (memoryStage1Button) {
     memoryStage1Button.addEventListener("click", () => startMemoryStage(0));
