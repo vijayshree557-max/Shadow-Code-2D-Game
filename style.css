@@ -372,6 +372,8 @@ button:not(:disabled):active {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-main);
+  background: rgba(139, 92, 246, 0.16);
+  border: 1px solid rgba(167, 139, 250, 0.45);
   border-radius: 8px;
   cursor: pointer;
   transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
@@ -415,6 +417,22 @@ button:not(:disabled):active {
     0 0 30px rgba(139, 92, 246, 0.25);
 }
 
+.game-screen.level-two-theme .game-header,
+.game-screen.level-two-theme .canvas-wrapper {
+  border-color: rgba(45, 212, 191, 0.55);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.55),
+    0 0 30px rgba(45, 212, 191, 0.16);
+}
+
+.game-screen.level-two-theme .game-header-title {
+  background-image: linear-gradient(90deg, #5eead4, #c084fc, #60a5fa);
+}
+
+.game-screen.level-two-theme .canvas-wrapper {
+  animation: levelTwoGlow 2.4s ease-in-out 1 alternate;
+}
+
 #game-canvas {
   width: 100%;
   aspect-ratio: 16 / 10;
@@ -423,6 +441,21 @@ button:not(:disabled):active {
   background: linear-gradient(135deg, #1a0b2e 0%, #2e1065 55%, #172554 100%);
   border: 3px solid var(--purple-bright);
   border-radius: 12px;
+}
+
+@keyframes levelTwoGlow {
+  from {
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 24px rgba(45, 212, 191, 0.12);
+  }
+  to {
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 34px rgba(192, 132, 252, 0.24);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-screen.level-two-theme .canvas-wrapper {
+    animation: none;
+  }
 }
 
 .puzzle-controls {
@@ -776,11 +809,15 @@ button:not(:disabled):active {
 
   .game-actions {
     width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
   }
 
   .action-button {
-    flex: 1;
-    padding: 0.55rem 0.9rem;
+    min-width: 0;
+    padding: 0.55rem 0.4rem;
+    font-size: 0.76rem;
   }
 
   .canvas-wrapper {

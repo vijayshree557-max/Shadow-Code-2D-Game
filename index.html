@@ -57,12 +57,12 @@
           <span class="level-name">Star Shadow</span>
           <span class="level-tag">Play</span>
         </button>
-        <button class="level-card level-locked" data-level="2" type="button" disabled>
+        <button id="level-2-button" class="level-card level-unlocked" data-level="2" type="button">
           <span class="level-number">Level 2</span>
-          <span class="level-name">Locked</span>
-          <span class="level-tag">Coming Soon</span>
+          <span class="level-name">Shape Challenge</span>
+          <span class="level-tag">Play</span>
         </button>
-        <button class="level-card level-locked" data-level="3" type="button" disabled>
+        <button id="level-3-button" class="level-card level-locked" data-level="3" type="button" disabled>
           <span class="level-number">Level 3</span>
           <span class="level-name">Locked</span>
           <span class="level-tag">Coming Soon</span>
@@ -86,6 +86,7 @@
       <button id="levels-back-button" class="menu-secondary-button back-button" type="button">
         Back
       </button>
+      <p id="level-select-status" class="game-status" aria-live="polite"></p>
     </section>
 
     <!-- Game Screen (hidden until Start Game is clicked) -->
@@ -102,6 +103,9 @@
         <div class="game-actions">
           <button class="action-button sound-toggle" type="button" aria-pressed="true">
             Sound: On
+          </button>
+          <button id="back-button" class="action-button restart-button" type="button">
+            Back
           </button>
           <button id="restart-button" class="action-button restart-button" type="button">
             Restart
@@ -135,9 +139,9 @@
 
     <!-- Completion Screen (shown after all puzzle rounds are solved) -->
     <section id="completion-screen" class="menu-panel completion-screen hidden" aria-label="Game Completed">
-      <p class="game-badge">All Rounds Complete</p>
-      <h2 class="panel-title">Congratulations!</h2>
-      <p class="game-subtitle">You completed all puzzles!</p>
+      <p id="completion-badge" class="game-badge">All Rounds Complete</p>
+      <h2 id="completion-title" class="panel-title">Congratulations!</h2>
+      <p id="completion-subtitle" class="game-subtitle">You completed all puzzles!</p>
       <div class="completion-stats">
         <p><span>Final Score</span><strong id="completion-score">0 / 40</strong></p>
         <p><span>Completed Puzzles</span><strong id="completion-count">0 / 4</strong></p>
@@ -158,6 +162,8 @@
       </section>
       <div class="menu-buttons completion-actions">
         <button id="play-again-button" class="start-button" type="button">Play Again</button>
+        <button id="completion-restart-button" class="menu-secondary-button" type="button">Restart</button>
+        <button id="completion-back-button" class="menu-secondary-button" type="button">Back</button>
         <button id="completion-home-button" class="menu-secondary-button" type="button">Home</button>
         <button class="menu-secondary-button sound-toggle" type="button" aria-pressed="true">Sound: On</button>
       </div>

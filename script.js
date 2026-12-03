@@ -22,12 +22,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const howToPlayBackButton = document.getElementById("how-to-play-back-button");
   const levelsBackButton = document.getElementById("levels-back-button");
   const level1Button = document.getElementById("level-1-button");
+  const level2Button = document.getElementById("level-2-button");
+  const level3Button = document.getElementById("level-3-button");
+  const levelSelectStatus = document.getElementById("level-select-status");
 
   const checkButton = document.getElementById("check-button");
   const nextPuzzleButton = document.getElementById("next-puzzle-button");
+  const backButton = document.getElementById("back-button");
   const restartButton = document.getElementById("restart-button");
   const homeButton = document.getElementById("home-button");
   const playAgainButton = document.getElementById("play-again-button");
+  const completionRestartButton = document.getElementById("completion-restart-button");
+  const completionBackButton = document.getElementById("completion-back-button");
   const completionHomeButton = document.getElementById("completion-home-button");
   const levelDisplay = document.getElementById("level-display");
   const scoreDisplay = document.getElementById("score-display");
@@ -35,6 +41,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const completionCount = document.getElementById("completion-count");
   const completionStars = document.getElementById("completion-stars");
   const starRatingLabel = document.getElementById("star-rating-label");
+  const completionBadge = document.getElementById("completion-badge");
+  const completionTitle = document.getElementById("completion-title");
+  const completionSubtitle = document.getElementById("completion-subtitle");
   const achievementList = document.getElementById("achievement-list");
   const achievementNotification = document.getElementById("achievement-notification");
   const soundToggleButtons = document.querySelectorAll(".sound-toggle");
@@ -44,6 +53,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Game state (navigation, answer validation, and score system)
   const pointsPerCorrect = 10;
+  const unlockedLevelsStorageKey = "shadow-code-unlocked-levels-v1";
+  let currentLevelId = "level1";
   let targetShapeId = null;
   let currentRoundIndex = 0;
   let currentScore = 0;
@@ -68,7 +79,8 @@ document.addEventListener("DOMContentLoaded", () => {
   function generateShadowOptions() {
     const cardWidth = isCompactCanvas ? 300 : 168;
     const sidePadding = isCompactCanvas ? 86 : 40;
-    const shuffledObjects = [...puzzleObjects];
+    const levelDefinition = levelDefinitions[currentLevelId];
+    const shuffledObjects = levelDefinition.optionShapeIds.map(getPuzzleObjectById);
     for (let index = shuffledObjects.length - 1; index > 0; index -= 1) {
       const randomIndex = Math.floor(Math.random() * (index + 1));
       [shuffledObjects[index], shuffledObjects[randomIndex]] = [
@@ -97,7 +109,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Update the Level and Score displays in the game header
   function updateHud() {
-    levelDisplay.textContent = `Round ${currentRoundIndex + 1} / ${totalRounds}`;
+    levelDisplay.textContent = currentLevelId === "level1"
+      ? `Round ${currentRoundIndex + 1} / ${totalRounds}`
+      : `Level 2 • Puzzle ${currentRoundIndex + 1} / ${totalRounds}`;
     scoreDisplay.textContent = `Score: ${currentScore}`;
   }
 
@@ -281,18 +295,68 @@ document.addEventListener("DOMContentLoaded", () => {
       tracePath(cx, cy, size) {
         tracePolygonPath(cx, cy + size * 0.16, size * 0.98, 3);
       }
+    },
+    {
+      id: "rectangle",
+      label: "Rectangle",
+      gradientColors: ["#5eead4", "#14b8a6", "#0f766e"],
+      borderColor: "#99f6e4",
+      glowColor: "rgba(45, 212, 191, 0.55)",
+      tracePath(cx, cy, size) {
+        traceRoundedRect(cx - size * 1.15, cy - size * 0.72, size * 2.3, size * 1.44, size * 0.12);
+      }
+    },
+    {
+      id: "diamond",
+      label: "Diamond",
+      gradientColors: ["#f0abfc", "#c026d3", "#7e22ce"],
+      borderColor: "#fae8ff",
+      glowColor: "rgba(217, 70, 239, 0.55)",
+      tracePath(cx, cy, size) {
+        tracePolygonPath(cx, cy, size, 4);
+      }
+    },
+    {
+      id: "pentagon",
+      label: "Pentagon",
+      gradientColors: ["#fdba74", "#f97316", "#c2410c"],
+      borderColor: "#ffedd5",
+      glowColor: "rgba(249, 115, 22, 0.55)",
+      tracePath(cx, cy, size) {
+        tracePolygonPath(cx, cy, size, 5);
+      }
+    },
+    {
+      id: "hexagon",
+      label: "Hexagon",
+      gradientColors: ["#a5b4fc", "#6366f1", "#4338ca"],
+      borderColor: "#e0e7ff",
+      glowColor: "rgba(99, 102, 241, 0.55)",
+      tracePath(cx, cy, size) {
+        tracePolygonPath(cx, cy, size, 6);
+      }
     }
   ];
 
-  // Each object in the registry defines one reusable puzzle round.
-  const puzzleRounds = puzzleObjects.map((puzzleObject) => puzzleObject.id);
-  const totalRounds = puzzleRounds.length;
+  const levelDefinitions = {
+    level1: {
+      rounds: ["star", "circle", "square", "triangle"],
+      optionShapeIds: ["star", "circle", "square", "triangle"]
+    },
+    level2: {
+      rounds: ["rectangle", "diamond", "pentagon", "hexagon"],
+      optionShapeIds: ["rectangle", "diamond", "pentagon", "hexagon"]
+    }
+  };
+  let puzzleRounds = levelDefinitions.level1.rounds;
+  let totalRounds = puzzleRounds.length;
+  const unlockedLevels = loadUnlockedLevels();
   const completedRounds = new Set();
   const achievementDefinitions = [
     { id: "first-victory", name: "First Victory", description: "Complete your first puzzle.", icon: "1" },
     { id: "perfect-match", name: "Perfect Match", description: "Match a target with its shadow.", icon: "\u2713" },
-    { id: "puzzle-master", name: "Puzzle Master", description: "Complete all four rounds.", icon: "\u2726" },
-    { id: "perfect-score", name: "Perfect Score", description: "Earn all 40 points.", icon: "40" }
+    { id: "puzzle-master", name: "Puzzle Master", description: "Complete all four rounds in a level.", icon: "\u2726" },
+    { id: "perfect-score", name: "Perfect Score", description: "Earn all 40 points in a level.", icon: "40" }
   ];
   const achievementStorageKey = "shadow-code-unlocked-achievements-v1";
   const unlockedAchievementIds = loadUnlockedAchievementIds();
@@ -305,6 +369,38 @@ document.addEventListener("DOMContentLoaded", () => {
     return puzzleObjects.find((item) => item.id === objectId) || null;
   }
 
+  function loadUnlockedLevels() {
+    try {
+      const savedLevels = JSON.parse(localStorage.getItem(unlockedLevelsStorageKey) || '["level1","level2"]');
+      const validLevels = Array.isArray(savedLevels)
+        ? savedLevels.filter((levelId) => ["level1", "level2", "level3"].includes(levelId))
+        : [];
+      return new Set(["level1", "level2", ...validLevels]);
+    } catch (error) {
+      console.warn("SHADOW CODE: Could not load unlocked levels.", error);
+      return new Set(["level1", "level2"]);
+    }
+  }
+
+  function saveUnlockedLevels() {
+    try {
+      localStorage.setItem(unlockedLevelsStorageKey, JSON.stringify([...unlockedLevels]));
+    } catch (error) {
+      console.warn("SHADOW CODE: Could not save unlocked levels.", error);
+    }
+  }
+
+  function refreshLevelSelection() {
+    const level3Unlocked = unlockedLevels.has("level3");
+    if (level3Button) {
+      level3Button.disabled = !level3Unlocked;
+      level3Button.classList.toggle("level-unlocked", level3Unlocked);
+      level3Button.classList.toggle("level-locked", !level3Unlocked);
+      level3Button.querySelector(".level-name").textContent = level3Unlocked ? "Next Stage" : "Locked";
+      level3Button.querySelector(".level-tag").textContent = level3Unlocked ? "Unlocked" : "Coming Soon";
+    }
+  }
+
   // Trace any registered puzzle object or distractor silhouette at (cx, cy)
   function traceShapeById(shapeId, cx, cy, size) {
     const registeredObject = getPuzzleObjectById(shapeId);
@@ -313,9 +409,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    if (shapeId === "hexagon") {
-      tracePolygonPath(cx, cy, size, 6);
-    }
   }
 
   // Generic renderer for any object defined in puzzleObjects
@@ -488,11 +581,16 @@ document.addEventListener("DOMContentLoaded", () => {
   function drawPuzzleScene() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Dark purple gradient background
     const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-    gradient.addColorStop(0, "#1a0b2e");
-    gradient.addColorStop(0.55, "#2e1065");
-    gradient.addColorStop(1, "#172554");
+    if (currentLevelId === "level2") {
+      gradient.addColorStop(0, "#10263a");
+      gradient.addColorStop(0.55, "#31205e");
+      gradient.addColorStop(1, "#172554");
+    } else {
+      gradient.addColorStop(0, "#1a0b2e");
+      gradient.addColorStop(0.55, "#2e1065");
+      gradient.addColorStop(1, "#172554");
+    }
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -530,7 +628,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#e2e8f0";
     ctx.font = 'bold 19px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText("MATCH THE SHADOW", canvas.width / 2, 247);
+    ctx.fillText(currentLevelId === "level2" ? "SHAPE CHALLENGE • MATCH THE SHADOW" : "MATCH THE SHADOW", canvas.width / 2, 247);
     ctx.restore();
 
     // Bottom section: four separate clickable shadow options
@@ -830,25 +928,49 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Start or replay the four-round game.
-  function startGame() {
+  function startLevel(levelId) {
+    if (!levelDefinitions[levelId]) {
+      if (levelId === "level3" && unlockedLevels.has("level3")) {
+        levelSelectStatus.textContent = "Level 3 is unlocked and will be playable in a future update.";
+        return;
+      }
+      return;
+    }
+    currentLevelId = levelId;
+    puzzleRounds = levelDefinitions[currentLevelId].rounds;
+    totalRounds = puzzleRounds.length;
     currentRoundIndex = 0;
     currentScore = 0;
     completedRounds.clear();
+    gameScreen.classList.toggle("level-two-theme", currentLevelId === "level2");
     loadCurrentRound();
     showScreen(gameScreen);
-    console.log("SHADOW CODE: Game Screen opened.");
+    console.log(`SHADOW CODE: ${currentLevelId === "level2" ? "Level 2" : "Level 1"} opened.`);
+  }
+
+  function startGame() {
+    startLevel("level1");
   }
 
   function showCompletionScreen() {
     completionScore.textContent = `${currentScore} / ${totalRounds * pointsPerCorrect}`;
     completionCount.textContent = `${completedRounds.size} / ${totalRounds}`;
+    const levelTwoCompleted = currentLevelId === "level2" && completedRounds.size === totalRounds;
+    completionBadge.textContent = levelTwoCompleted ? "Level 2 Completed" : "All Rounds Complete";
+    completionTitle.textContent = levelTwoCompleted ? "Shape Challenge Complete!" : "Congratulations!";
+    completionSubtitle.textContent = levelTwoCompleted
+      ? "You matched all four shapes!"
+      : "You completed all puzzles!";
     renderStarRating(getShadowCodeStarRating(currentScore));
     if (completedRounds.size === totalRounds) {
       unlockAchievement("puzzle-master");
     }
     if (currentScore === totalRounds * pointsPerCorrect) {
       unlockAchievement("perfect-score");
+    }
+    if (levelTwoCompleted && !unlockedLevels.has("level3")) {
+      unlockedLevels.add("level3");
+      saveUnlockedLevels();
     }
     playGameSound("game-complete");
     renderAchievementRewards();
@@ -879,6 +1001,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Open the Level Selection Screen
   function openLevelSelect() {
+    refreshLevelSelection();
+    levelSelectStatus.textContent = "";
     showScreen(levelSelectScreen);
     console.log("SHADOW CODE: Level Selection Screen opened.");
   }
@@ -901,17 +1025,24 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log(`SHADOW CODE: Round ${currentRoundIndex + 1} restarted. Score: ${currentScore}.`);
   }
 
-  // Return to the Main Menu from any screen (Home or Back)
+
   function goHome() {
     showScreen(welcomeScreen);
     console.log("SHADOW CODE: Returned to Main Menu.");
   }
 
-  // Initialize shadow options before the first render
+  function goToLevelSelect() {
+    refreshLevelSelection();
+    levelSelectStatus.textContent = "";
+    showScreen(levelSelectScreen);
+    console.log("SHADOW CODE: Returned to Level Selection.");
+  }
+
   generateShadowOptions();
   updateSoundToggleButtons();
+  refreshLevelSelection();
 
-  // Initialize HUD, Canvas puzzle display, and Main Menu view, then attach listeners
+
   updateHud();
   drawPuzzleScene();
   showScreen(welcomeScreen);
@@ -937,7 +1068,13 @@ document.addEventListener("DOMContentLoaded", () => {
     levelsBackButton.addEventListener("click", goHome);
   }
   if (level1Button) {
-    level1Button.addEventListener("click", startGame);
+    level1Button.addEventListener("click", () => startLevel("level1"));
+  }
+  if (level2Button) {
+    level2Button.addEventListener("click", () => startLevel("level2"));
+  }
+  if (level3Button) {
+    level3Button.addEventListener("click", () => startLevel("level3"));
   }
   if (checkButton) {
     checkButton.addEventListener("click", checkAnswer);
@@ -948,11 +1085,20 @@ document.addEventListener("DOMContentLoaded", () => {
   if (restartButton) {
     restartButton.addEventListener("click", restartGame);
   }
+  if (backButton) {
+    backButton.addEventListener("click", goToLevelSelect);
+  }
   if (homeButton) {
     homeButton.addEventListener("click", goHome);
   }
   if (playAgainButton) {
-    playAgainButton.addEventListener("click", startGame);
+    playAgainButton.addEventListener("click", () => startLevel(currentLevelId));
+  }
+  if (completionRestartButton) {
+    completionRestartButton.addEventListener("click", () => startLevel(currentLevelId));
+  }
+  if (completionBackButton) {
+    completionBackButton.addEventListener("click", goToLevelSelect);
   }
   if (completionHomeButton) {
     completionHomeButton.addEventListener("click", goHome);
