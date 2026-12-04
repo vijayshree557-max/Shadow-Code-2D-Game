@@ -77,10 +77,10 @@
           <span class="level-name">Advanced Puzzle</span>
           <span class="level-tag">Play</span>
         </button>
-        <button class="level-card level-locked" data-level="6" type="button" disabled>
+        <button id="level-6-button" class="level-card level-unlocked" data-level="6" type="button">
           <span class="level-number">Level 6</span>
-          <span class="level-name">Locked</span>
-          <span class="level-tag">Coming Soon</span>
+          <span class="level-name">Shadow Mastery</span>
+          <span class="level-tag">Play</span>
         </button>
       </div>
       <button id="levels-back-button" class="menu-secondary-button back-button" type="button">
@@ -153,6 +153,38 @@
       <p id="advanced-stage-select-status" class="game-status" aria-live="polite"></p>
     </section>
 
+    <!-- Level 6 shadow mastery stage selection -->
+    <section id="shadow-stage-select-screen" class="menu-panel hidden" aria-label="Shadow Mastery Stages">
+      <p class="game-badge">Level 6</p>
+      <h2 class="panel-title">Shadow Mastery</h2>
+      <div class="level-grid memory-stage-grid">
+        <button id="shadow-stage-1-button" class="level-card level-unlocked" type="button">
+          <span class="level-number">Stage 1</span>
+          <span class="level-name">Light Direction</span>
+          <span class="level-tag">Play</span>
+        </button>
+        <button id="shadow-stage-2-button" class="level-card level-unlocked" type="button">
+          <span class="level-number">Stage 2</span>
+          <span class="level-name">Shadow Reconstruction</span>
+          <span class="level-tag">Play</span>
+        </button>
+        <button id="shadow-stage-3-button" class="level-card level-unlocked" type="button">
+          <span class="level-number">Stage 3</span>
+          <span class="level-name">Double Shadow</span>
+          <span class="level-tag">Play</span>
+        </button>
+        <button id="shadow-stage-4-button" class="level-card level-unlocked" type="button">
+          <span class="level-number">Stage 4</span>
+          <span class="level-name">Shadow Detective</span>
+          <span class="level-tag">Play</span>
+        </button>
+      </div>
+      <button id="shadow-stages-back-button" class="menu-secondary-button back-button" type="button">
+        Back
+      </button>
+      <p id="shadow-stage-select-status" class="game-status" aria-live="polite"></p>
+    </section>
+
     <!-- Game Screen (hidden until Start Game is clicked) -->
     <section id="game-screen" class="game-screen hidden" aria-label="Game Area">
       <!-- Game Header -->
@@ -192,6 +224,9 @@
       <div class="puzzle-controls">
         <button id="check-button" class="check-button" type="button">
           Check Answer
+        </button>
+        <button id="level6-hint-button" class="check-button hidden" type="button">
+          Show Hint
         </button>
         <button id="next-puzzle-button" class="check-button next-puzzle-button hidden" type="button">
           Next Puzzle

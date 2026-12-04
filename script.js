@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const levelSelectScreen = document.getElementById("level-select-screen");
   const memoryStageSelectScreen = document.getElementById("memory-stage-select-screen");
   const advancedStageSelectScreen = document.getElementById("advanced-stage-select-screen");
+  const shadowStageSelectScreen = document.getElementById("shadow-stage-select-screen");
   const gameScreen = document.getElementById("game-screen");
   const completionScreen = document.getElementById("completion-screen");
 
@@ -28,6 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const level3Button = document.getElementById("level-3-button");
   const level4Button = document.getElementById("level-4-button");
   const level5Button = document.getElementById("level-5-button");
+  const level6Button = document.getElementById("level-6-button");
   const levelSelectStatus = document.getElementById("level-select-status");
   const memoryStage1Button = document.getElementById("memory-stage-1-button");
   const memoryStage2Button = document.getElementById("memory-stage-2-button");
@@ -41,9 +43,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const advancedStage4Button = document.getElementById("advanced-stage-4-button");
   const advancedStagesBackButton = document.getElementById("advanced-stages-back-button");
   const advancedStageSelectStatus = document.getElementById("advanced-stage-select-status");
+  const shadowStageButtons = [1, 2, 3, 4].map((stage) => document.getElementById(`shadow-stage-${stage}-button`));
+  const shadowStagesBackButton = document.getElementById("shadow-stages-back-button");
+  const shadowStageSelectStatus = document.getElementById("shadow-stage-select-status");
   const puzzleInstruction = document.getElementById("puzzle-instruction");
 
   const checkButton = document.getElementById("check-button");
+  const level6HintButton = document.getElementById("level6-hint-button");
   const nextPuzzleButton = document.getElementById("next-puzzle-button");
   const backButton = document.getElementById("back-button");
   const restartButton = document.getElementById("restart-button");
@@ -72,6 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Game state (navigation, answer validation, and score system)
   const pointsPerCorrect = 10;
   const unlockedLevelsStorageKey = "shadow-code-unlocked-levels-v1";
+  const level6ProgressStorageKey = "shadow-code-level6-shadow-progress-v4";
   let currentLevelId = "level1";
   let currentStageIndex = 0;
   let memoryTargetVisible = false;
@@ -85,6 +92,9 @@ document.addEventListener("DOMContentLoaded", () => {
   let selectedOptionIndex = null;
   let hoveredOptionIndex = null;
   let statusTimeoutId = null;
+  let level6HintUsed = false;
+  let level6PartArrangement = [];
+  let level6ActivePartSlot = 0;
   const soundPreferenceKey = "shadow-code-sound-enabled-v1";
   let soundEnabled = loadSoundPreference();
   let audioContext = null;
@@ -105,7 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const levelDefinition = levelDefinitions[currentLevelId];
     const currentRound = currentLevelId === "level3"
       ? levelDefinition.rounds[currentRoundIndex]
-      : currentLevelId === "level4" || currentLevelId === "level5"
+      : currentLevelId === "level4" || currentLevelId === "level5" || currentLevelId === "level6"
         ? levelDefinition.stages[currentStageIndex].rounds[currentRoundIndex]
         : null;
     const options = currentRound
@@ -159,8 +169,24 @@ document.addEventListener("DOMContentLoaded", () => {
         ? `Level 4 • Stage ${currentStageIndex + 1} • ${currentRoundIndex + 1} / ${totalRounds}`
         : currentLevelId === "level5"
           ? `Level 5 • Stage ${currentStageIndex + 1} • Puzzle ${currentRoundIndex + 1} / ${totalRounds}`
+          : currentLevelId === "level6"
+              ? `Level 6 • Stage ${currentStageIndex + 1} • Round ${currentRoundIndex + 1} / ${totalRounds}`
         : `Level ${levelNumber} • Puzzle ${currentRoundIndex + 1} / ${totalRounds}`;
     scoreDisplay.textContent = `Score: ${currentScore}`;
+  }
+
+  function showLevel6Hint() {
+    if (currentLevelId !== "level6" || puzzleSolved || level6HintUsed) {
+      return;
+    }
+
+    level6HintUsed = true;
+    level6HintButton.disabled = true;
+    level6HintButton.textContent = "Hint Used";
+    setStatusMessage(
+      `Hint: ${puzzleRounds[currentRoundIndex].hint} Using it reduces this round's score by 2 points.`,
+      "status-warning"
+    );
   }
 
   function loadSoundPreference() {
@@ -698,11 +724,232 @@ document.addEventListener("DOMContentLoaded", () => {
           ]
         }
       ]
+    },
+    level6: {
+      stages: [
+        {
+          title: "Light Direction",
+          rounds: [
+            {
+              objectShapeId: "triangle",
+              lightFromAngle: -2 * Math.PI / 3,
+              lightToAngle: -Math.PI / 3,
+              hint: "The light moved from the upper-left to the upper-right, so the shadow shifts to the opposite side.",
+              correctOptionId: "level6-stage1-round1-left",
+              options: [
+                { id: "level6-stage1-round1-left", shapeId: "triangle", shadowRotation: 0, shadowOffsetX: -34, shadowOffsetY: 0, shadowScaleX: 1.15 },
+                { id: "level6-stage1-round1-right", shapeId: "triangle", shadowRotation: 0, shadowOffsetX: 34, shadowOffsetY: 0, shadowScaleX: 1.15 },
+                { id: "level6-stage1-round1-turned", shapeId: "triangle", shadowRotation: Math.PI / 3, shadowOffsetX: 0, shadowOffsetY: 0, shadowScaleX: 1.15 },
+                { id: "level6-stage1-round1-near", shapeId: "triangle", shadowRotation: 0, shadowOffsetX: 8, shadowOffsetY: 0, shadowScaleX: 1.15 }
+              ]
+            },
+            {
+              objectShapeId: "star",
+              lightFromAngle: -3 * Math.PI / 4,
+              lightToAngle: Math.PI / 4,
+              hint: "The new light is low on the right. Look for the long shadow cast up and to the left.",
+              correctOptionId: "level6-stage1-round2-upper-left",
+              options: [
+                { id: "level6-stage1-round2-upper-left", shapeId: "star", shadowRotation: -Math.PI / 5, shadowOffsetX: -32, shadowOffsetY: -28, shadowScaleX: 1.35 },
+                { id: "level6-stage1-round2-lower-left", shapeId: "star", shadowRotation: Math.PI / 5, shadowOffsetX: -32, shadowOffsetY: 28, shadowScaleX: 1.35 },
+                { id: "level6-stage1-round2-right", shapeId: "star", shadowRotation: 0, shadowOffsetX: 32, shadowOffsetY: 0, shadowScaleX: 1.35 },
+                { id: "level6-stage1-round2-short", shapeId: "star", shadowRotation: -Math.PI / 5, shadowOffsetX: -8, shadowOffsetY: -7, shadowScaleX: 1.1 }
+              ]
+            },
+            {
+              objectShapeId: "rectangle",
+              lightFromAngle: Math.PI / 4,
+              lightToAngle: Math.PI / 3,
+              hint: "The light moves only a little, but the long rectangle's cast edge pivots with it. Compare the subtle tilt.",
+              correctOptionId: "level6-stage1-round3-correct",
+              options: [
+                { id: "level6-stage1-round3-correct", shapeId: "rectangle", shadowRotation: Math.PI / 12, shadowOffsetX: 24, shadowOffsetY: -10, shadowScaleX: 1.42 },
+                { id: "level6-stage1-round3-left", shapeId: "rectangle", shadowRotation: -Math.PI / 12, shadowOffsetX: -24, shadowOffsetY: -10, shadowScaleX: 1.42 },
+                { id: "level6-stage1-round3-flat", shapeId: "rectangle", shadowRotation: 0, shadowOffsetX: 24, shadowOffsetY: 0, shadowScaleX: 1.42 },
+                { id: "level6-stage1-round3-stretched", shapeId: "rectangle", shadowRotation: Math.PI / 12, shadowOffsetX: 24, shadowOffsetY: -10, shadowScaleX: 1.1 }
+              ]
+            },
+            {
+              objectShapeId: "pentagon",
+              lightFromAngle: -Math.PI / 6,
+              lightToAngle: Math.PI / 8,
+              hint: "The source crosses above the object, so the final shadow shifts up-left and rotates slightly clockwise.",
+              correctOptionId: "level6-stage1-round4-correct",
+              options: [
+                { id: "level6-stage1-round4-correct", shapeId: "pentagon", shadowRotation: Math.PI / 10, shadowOffsetX: -27, shadowOffsetY: -26, shadowScaleX: 1.55 },
+                { id: "level6-stage1-round4-shift", shapeId: "pentagon", shadowRotation: Math.PI / 10, shadowOffsetX: 27, shadowOffsetY: -26, shadowScaleX: 1.55 },
+                { id: "level6-stage1-round4-angle", shapeId: "pentagon", shadowRotation: -Math.PI / 10, shadowOffsetX: -27, shadowOffsetY: -26, shadowScaleX: 1.55 },
+                { id: "level6-stage1-round4-size", shapeId: "pentagon", shadowRotation: Math.PI / 10, shadowOffsetX: -27, shadowOffsetY: -26, shadowScaleX: 1.25 }
+              ]
+            }
+          ]
+        },
+        {
+          title: "Shadow Reconstruction",
+          rounds: [
+            {
+              originalShapeId: "diamond",
+              targetParts: ["level6-stage2-round1-top", "level6-stage2-round1-bottom"],
+              hint: "The diamond is split into two halves. Place one triangle in the upper slot and its mirror below.",
+              correctOptionId: "level6-stage2-round1-top",
+              options: [
+                { id: "level6-stage2-round1-top", shapeId: "triangle", rotation: 0 },
+                { id: "level6-stage2-round1-bottom", shapeId: "triangle", rotation: Math.PI },
+                { id: "level6-stage2-round1-decoy", shapeId: "triangle", rotation: Math.PI / 2 },
+                { id: "level6-stage2-round1-flat", shapeId: "diamond", rotation: 0 }
+              ]
+            },
+            {
+              originalShapeId: "house",
+              targetParts: ["level6-stage2-round2-base", "level6-stage2-round2-roof", "level6-stage2-round2-door"],
+              hint: "The square fills the lower blueprint, the triangle caps the top, and the slim rectangle sits low in the center.",
+              correctOptionId: "level6-stage2-round2-base",
+              options: [
+                { id: "level6-stage2-round2-base", shapeId: "square", rotation: 0 },
+                { id: "level6-stage2-round2-roof", shapeId: "triangle", rotation: 0 },
+                { id: "level6-stage2-round2-door", shapeId: "rectangle", rotation: 0 },
+                { id: "level6-stage2-round2-decoy", shapeId: "circle", rotation: 0 }
+              ]
+            },
+            {
+              originalShapeId: "star",
+              targetParts: ["level6-stage2-round3-center", "level6-stage2-round3-upper", "level6-stage2-round3-lower-left", "level6-stage2-round3-lower-right"],
+              hint: "The pentagon belongs in the center. The unrotated triangle points up; the other two angle outward below.",
+              correctOptionId: "level6-stage2-round3-center",
+              options: [
+                { id: "level6-stage2-round3-center", shapeId: "pentagon", rotation: 0 },
+                { id: "level6-stage2-round3-upper", shapeId: "triangle", rotation: 0 },
+                { id: "level6-stage2-round3-lower-left", shapeId: "triangle", rotation: -Math.PI * 0.8 },
+                { id: "level6-stage2-round3-lower-right", shapeId: "triangle", rotation: Math.PI * 0.8 }
+              ]
+            },
+            {
+              originalShapeId: "rocket",
+              targetParts: ["level6-stage2-round4-nose", "level6-stage2-round4-body", "level6-stage2-round4-fin-left", "level6-stage2-round4-fin-right"],
+              hint: "Put the nose at the top and the vertical rectangle in the middle; the two rotated fins mirror each other below.",
+              correctOptionId: "level6-stage2-round4-nose",
+              options: [
+                { id: "level6-stage2-round4-nose", shapeId: "triangle", rotation: 0 },
+                { id: "level6-stage2-round4-body", shapeId: "rectangle", rotation: Math.PI / 2 },
+                { id: "level6-stage2-round4-fin-left", shapeId: "triangle", rotation: -Math.PI / 2 },
+                { id: "level6-stage2-round4-fin-right", shapeId: "triangle", rotation: Math.PI / 2 }
+              ]
+            }
+          ]
+        },
+        {
+          title: "Double Shadow",
+          rounds: [
+            {
+              objectShapeId: "circle",
+              lightAngles: [-Math.PI, 0],
+              hint: "The two lights sit on opposite sides. The combined shadow must split evenly left and right.",
+              correctOptionId: "level6-stage3-round1-correct",
+              options: [
+                { id: "level6-stage3-round1-correct", offsets: [[-24, 10], [24, 10]], rotation: 0, scale: 1.15 },
+                { id: "level6-stage3-round1-left", offsets: [[-34, 12], [8, 12]], rotation: 0, scale: 1.15 },
+                { id: "level6-stage3-round1-right", offsets: [[-8, 12], [34, 12]], rotation: 0, scale: 1.15 },
+                { id: "level6-stage3-round1-single", offsets: [[0, 0], [0, 0]], rotation: 0, scale: 1.15 }
+              ]
+            },
+            {
+              objectShapeId: "triangle",
+              lightAngles: [-3 * Math.PI / 4, Math.PI / 4],
+              hint: "The upper-left light throws down-right; the lower-right light throws up-left. Check both shadow tips.",
+              correctOptionId: "level6-stage3-round2-correct",
+              options: [
+                { id: "level6-stage3-round2-correct", offsets: [[25, 28], [-25, -24]], rotation: Math.PI / 8, scale: 1.32 },
+                { id: "level6-stage3-round2-reverse", offsets: [[-25, 30], [25, -30]], rotation: Math.PI / 8, scale: 1.32 },
+                { id: "level6-stage3-round2-close", offsets: [[15, 16], [-15, -14]], rotation: Math.PI / 8, scale: 1.12 },
+                { id: "level6-stage3-round2-angle", offsets: [[25, 28], [-25, -24]], rotation: -Math.PI / 8, scale: 1.32 }
+              ]
+            },
+            {
+              objectShapeId: "star",
+              lightAngles: [-3 * Math.PI / 4, Math.PI / 4],
+              hint: "Both lights create elongated star shadows. One lies lower-left and the other upper-right with a small rotation.",
+              correctOptionId: "level6-stage3-round3-correct",
+              options: [
+                { id: "level6-stage3-round3-correct", offsets: [[-28, -22], [26, 24]], rotation: Math.PI / 10, scale: 1.38 },
+                { id: "level6-stage3-round3-offset", offsets: [[-26, -24], [28, 22]], rotation: Math.PI / 10, scale: 1.38 },
+                { id: "level6-stage3-round3-angle", offsets: [[-28, -22], [26, 24]], rotation: -Math.PI / 10, scale: 1.38 },
+                { id: "level6-stage3-round3-size", offsets: [[-28, -22], [26, 24]], rotation: Math.PI / 10, scale: 1.18 }
+              ]
+            },
+            {
+              objectShapeId: "hexagon",
+              lightAngles: [-2 * Math.PI / 3, -Math.PI / 3],
+              hint: "The two shadows overlap near the center but keep distinct tips. Check the longer projection and the exact hexagon orientation.",
+              correctOptionId: "level6-stage3-round4-correct",
+              options: [
+                { id: "level6-stage3-round4-correct", offsets: [[-22, 22], [24, 20]], rotation: Math.PI / 12, scale: 1.5 },
+                { id: "level6-stage3-round4-angle", offsets: [[-22, 22], [24, 20]], rotation: -Math.PI / 12, scale: 1.5 },
+                { id: "level6-stage3-round4-gap", offsets: [[-34, 30], [36, 28]], rotation: Math.PI / 12, scale: 1.5 },
+                { id: "level6-stage3-round4-short", offsets: [[-22, 22], [24, 20]], rotation: Math.PI / 12, scale: 1.25 }
+              ]
+            }
+          ]
+        },
+        {
+          title: "Shadow Detective",
+          rounds: [
+            {
+              sceneObjects: ["star", "circle"],
+              shadowBank: ["circle", "star"],
+              hint: "The star has five points and the circle has no corners. Follow each outline, not the shadow position.",
+              correctOptionId: "level6-stage4-round1-correct",
+              options: [
+                { id: "level6-stage4-round1-correct", mapping: [1, 0] },
+                { id: "level6-stage4-round1-reversed", mapping: [0, 1] },
+                { id: "level6-stage4-round1-repeat", mapping: [1, 1] },
+                { id: "level6-stage4-round1-cross", mapping: [0, 0] }
+              ]
+            },
+            {
+              sceneObjects: ["triangle", "square", "star"],
+              shadowBank: ["square", "star", "triangle"],
+              hint: "The square is the only four-sided object with equal edges. Match the star's points and triangle's single apex.",
+              correctOptionId: "level6-stage4-round2-correct",
+              options: [
+                { id: "level6-stage4-round2-correct", mapping: [2, 0, 1] },
+                { id: "level6-stage4-round2-two-swapped", mapping: [0, 2, 1] },
+                { id: "level6-stage4-round2-shifted", mapping: [2, 1, 0] },
+                { id: "level6-stage4-round2-mix", mapping: [1, 0, 2] }
+              ]
+            },
+            {
+              sceneObjects: ["diamond", "pentagon", "circle", "hexagon"],
+              shadowBank: ["circle", "hexagon", "diamond", "pentagon"],
+              hint: "Count the vertices carefully: the diamond has four, the pentagon five, and the hexagon six.",
+              correctOptionId: "level6-stage4-round3-correct",
+              options: [
+                { id: "level6-stage4-round3-correct", mapping: [2, 3, 0, 1] },
+                { id: "level6-stage4-round3-two-swapped", mapping: [3, 2, 0, 1] },
+                { id: "level6-stage4-round3-rotate", mapping: [2, 0, 3, 1] },
+                { id: "level6-stage4-round3-cross", mapping: [1, 3, 2, 0] }
+              ]
+            },
+            {
+              sceneObjects: ["star", "rectangle", "triangle", "circle", "pentagon"],
+              shadowBank: ["circle", "star", "pentagon", "triangle", "rectangle"],
+              hint: "Five-object scene: separate the star from the pentagon, then use the rectangle's long sides and circle's curve.",
+              correctOptionId: "level6-stage4-round4-correct",
+              options: [
+                { id: "level6-stage4-round4-correct", mapping: [1, 4, 3, 0, 2] },
+                { id: "level6-stage4-round4-cross", mapping: [4, 1, 3, 0, 2] },
+                { id: "level6-stage4-round4-rotate", mapping: [1, 4, 0, 3, 2] },
+                { id: "level6-stage4-round4-reverse", mapping: [2, 3, 0, 4, 1] }
+              ]
+            }
+          ]
+        }
+      ]
     }
   };
   let puzzleRounds = levelDefinitions.level1.rounds;
   let totalRounds = puzzleRounds.length;
   const unlockedLevels = loadUnlockedLevels();
+  let level6Progress = loadLevel6Progress();
   const completedRounds = new Set();
   const achievementDefinitions = [
     { id: "first-victory", name: "First Victory", description: "Complete your first puzzle.", icon: "1" },
@@ -721,16 +968,88 @@ document.addEventListener("DOMContentLoaded", () => {
     return puzzleObjects.find((item) => item.id === objectId) || null;
   }
 
+  function createEmptyLevel6Progress() {
+    return {
+      stageIndex: 0,
+      roundIndex: 0,
+      score: 0,
+      completedRounds: [],
+      correctRounds: [],
+      completed: false
+    };
+  }
+
+  function loadLevel6Progress() {
+    try {
+      const savedProgress = JSON.parse(localStorage.getItem(level6ProgressStorageKey) || "null");
+      if (!savedProgress || typeof savedProgress !== "object") {
+        return createEmptyLevel6Progress();
+      }
+
+      const isValidRoundKey = (roundKey) => {
+          if (typeof roundKey !== "string") {
+            return false;
+          }
+          const [stageIndex, roundIndex] = roundKey.split(":").map(Number);
+          return Number.isInteger(stageIndex)
+            && stageIndex >= 0
+            && stageIndex < levelDefinitions.level6.stages.length
+            && Number.isInteger(roundIndex)
+            && roundIndex >= 0
+            && roundIndex < 4;
+      };
+      const validRoundKeys = Array.isArray(savedProgress.completedRounds)
+        ? savedProgress.completedRounds.filter(isValidRoundKey)
+        : [];
+      const validCorrectRoundKeys = Array.isArray(savedProgress.correctRounds)
+        ? savedProgress.correctRounds.filter((roundKey) => isValidRoundKey(roundKey) && validRoundKeys.includes(roundKey))
+        : [];
+      const stageIndex = Number.isInteger(savedProgress.stageIndex)
+        && savedProgress.stageIndex >= 0
+        && savedProgress.stageIndex < levelDefinitions.level6.stages.length
+        ? savedProgress.stageIndex
+        : 0;
+      const roundIndex = Number.isInteger(savedProgress.roundIndex)
+        && savedProgress.roundIndex >= 0
+        && savedProgress.roundIndex < 4
+        ? savedProgress.roundIndex
+        : 0;
+      const score = Number.isFinite(savedProgress.score) && savedProgress.score >= 0
+        ? Math.min(savedProgress.score, levelDefinitions.level6.stages.length * 4 * pointsPerCorrect)
+        : 0;
+
+      return {
+        stageIndex,
+        roundIndex,
+        score,
+        completedRounds: [...new Set(validRoundKeys)],
+        correctRounds: [...new Set(validCorrectRoundKeys)],
+        completed: savedProgress.completed === true && new Set(validRoundKeys).size === 16
+      };
+    } catch (error) {
+      console.warn("SHADOW CODE: Could not load Level 6 progress.", error);
+      return createEmptyLevel6Progress();
+    }
+  }
+
+  function saveLevel6Progress() {
+    try {
+      localStorage.setItem(level6ProgressStorageKey, JSON.stringify(level6Progress));
+    } catch (error) {
+      console.warn("SHADOW CODE: Could not save Level 6 progress.", error);
+    }
+  }
+
   function loadUnlockedLevels() {
     try {
       const savedLevels = JSON.parse(localStorage.getItem(unlockedLevelsStorageKey) || '["level1","level2"]');
       const validLevels = Array.isArray(savedLevels)
-        ? savedLevels.filter((levelId) => ["level1", "level2", "level3", "level4", "level5"].includes(levelId))
+        ? savedLevels.filter((levelId) => ["level1", "level2", "level3", "level4", "level5", "level6"].includes(levelId))
         : [];
-      return new Set(["level1", "level2", "level4", "level5", ...validLevels]);
+      return new Set(["level1", "level2", "level4", "level5", "level6", ...validLevels]);
     } catch (error) {
       console.warn("SHADOW CODE: Could not load unlocked levels.", error);
-      return new Set(["level1", "level2", "level4", "level5"]);
+      return new Set(["level1", "level2", "level4", "level5", "level6"]);
     }
   }
 
@@ -777,6 +1096,14 @@ document.addEventListener("DOMContentLoaded", () => {
       level5Button.classList.toggle("level-locked", !level5Unlocked);
       level5Button.querySelector(".level-name").textContent = level5Unlocked ? "Advanced Puzzle" : "Locked";
       level5Button.querySelector(".level-tag").textContent = level5Unlocked ? "Play" : "Coming Soon";
+    }
+    const level6Unlocked = unlockedLevels.has("level6");
+    if (level6Button) {
+      level6Button.disabled = !level6Unlocked;
+      level6Button.classList.toggle("level-unlocked", level6Unlocked);
+      level6Button.classList.toggle("level-locked", !level6Unlocked);
+      level6Button.querySelector(".level-name").textContent = level6Unlocked ? "Shadow Mastery" : "Locked";
+      level6Button.querySelector(".level-tag").textContent = level6Unlocked ? "Play" : "Coming Soon";
     }
   }
 
@@ -834,6 +1161,138 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Draw only the current round's target prominently above the shadow choices.
   function drawCurrentTarget() {
+    if (currentLevelId === "level6") {
+      const round = puzzleRounds[currentRoundIndex];
+      const stage = levelDefinitions.level6.stages[currentStageIndex];
+      ctx.save();
+      traceRoundedRect(150, 28, 500, 194, 18);
+      ctx.fillStyle = "rgba(30, 27, 75, 0.76)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(192, 132, 252, 0.55)";
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#c4b5fd";
+      ctx.font = 'bold 14px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(`STAGE ${currentStageIndex + 1} • ${stage.title.toUpperCase()}`, canvas.width / 2, 52);
+      ctx.restore();
+
+      if (currentStageIndex === 0) {
+        drawLevel6LightSource(round.lightFromAngle, canvas.width / 2, 127, "FROM", "#fbbf24");
+        drawLevel6LightSource(round.lightToAngle, canvas.width / 2, 127, "TO", "#67e8f9");
+        drawPuzzleObject(getPuzzleObjectById(round.objectShapeId), canvas.width / 2, 127, 34);
+      } else if (currentStageIndex === 1) {
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#e9d5ff";
+        ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText("BLUEPRINT • BUILD FROM SHADOW PARTS", canvas.width / 2, 76);
+        ctx.restore();
+        if (puzzleSolved) {
+          drawLevel6OriginalObject(round, canvas.width / 2, 130, 50, false);
+          ctx.save();
+          ctx.fillStyle = "#86efac";
+          ctx.textAlign = "center";
+          ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
+          ctx.fillText("ORIGINAL RECONSTRUCTED", canvas.width / 2, 193);
+          ctx.restore();
+        } else {
+          drawLevel6OriginalObject(round, canvas.width / 2, 132, 43, true);
+          getLevel6ReconstructionSlots(round).forEach((slot, index) => {
+            const optionIndex = level6PartArrangement[index];
+            traceRoundedRect(slot.x - 18, slot.y - 16, 36, 32, 7);
+            ctx.save();
+            ctx.fillStyle = optionIndex === null ? "rgba(76, 29, 149, 0.26)" : "rgba(76, 29, 149, 0.54)";
+            ctx.fill();
+            ctx.lineWidth = level6ActivePartSlot === index ? 2.5 : 1.5;
+            ctx.strokeStyle = level6ActivePartSlot === index ? "#e9d5ff" : "rgba(192, 132, 252, 0.65)";
+            ctx.setLineDash(optionIndex === null ? [4, 3] : []);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+            if (optionIndex !== null && optionIndex >= 0) {
+              const option = shadowOptions[optionIndex];
+              drawShadowShape(option.shapeId, slot.x, slot.y, 13, true, option.rotation || 0);
+            }
+            ctx.save();
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#c4b5fd";
+            ctx.font = 'bold 9px "Segoe UI", system-ui, sans-serif';
+            ctx.fillText(String(index + 1), slot.x, slot.y + 26);
+            ctx.restore();
+          });
+        }
+      } else if (currentStageIndex === 2) {
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#e9d5ff";
+        ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText("TWO LIGHTS • TWO CAST SHADOWS", canvas.width / 2, 76);
+        ctx.restore();
+        drawPuzzleObject(getPuzzleObjectById(round.objectShapeId), canvas.width / 2, 132, 31);
+        drawLevel6LightSource(round.lightAngles[0], canvas.width / 2, 132, "LIGHT A", "#fbbf24");
+        drawLevel6LightSource(round.lightAngles[1], canvas.width / 2, 132, "LIGHT B", "#67e8f9");
+      } else {
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#e9d5ff";
+        ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText("SCENE OBJECTS", canvas.width / 2, 75);
+        ctx.restore();
+        const sceneSpacing = Math.min(82, 360 / round.sceneObjects.length);
+        const sceneStartX = canvas.width / 2 - sceneSpacing * (round.sceneObjects.length - 1) / 2;
+        round.sceneObjects.forEach((shapeId, index) => {
+          const x = sceneStartX + sceneSpacing * index;
+          drawPuzzleObject(getPuzzleObjectById(shapeId), x, 112, Math.min(22, 100 / round.sceneObjects.length));
+          ctx.save();
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#e9d5ff";
+          ctx.font = 'bold 10px "Segoe UI", system-ui, sans-serif';
+          ctx.fillText(String.fromCharCode(65 + index), x, 139);
+          ctx.restore();
+        });
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#e9d5ff";
+        ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText("SHADOW EVIDENCE", canvas.width / 2, 151);
+        ctx.restore();
+        const shadowSpacing = Math.min(82, 360 / round.shadowBank.length);
+        const shadowStartX = canvas.width / 2 - shadowSpacing * (round.shadowBank.length - 1) / 2;
+        round.shadowBank.forEach((shapeId, index) => {
+          const x = shadowStartX + shadowSpacing * index;
+          drawShadowShape(shapeId, x, 174, Math.min(17, 75 / round.shadowBank.length), false);
+          ctx.save();
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#e9d5ff";
+          ctx.font = 'bold 9px "Segoe UI", system-ui, sans-serif';
+          ctx.fillText(String(index + 1), x, 195);
+          ctx.restore();
+        });
+      }
+
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = 'bold 17px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(
+        currentStageIndex === 0 ? "PREDICT THE SHADOW FROM THE NEW LIGHT"
+          : currentStageIndex === 1 ? "SELECT PARTS IN ASSEMBLY ORDER"
+            : currentStageIndex === 2 ? "IDENTIFY THE CORRECT DOUBLE SHADOW"
+              : "MATCH EACH OBJECT TO ITS SHADOW",
+        canvas.width / 2,
+        currentStageIndex === 3 ? 211 : 204
+      );
+      ctx.restore();
+      return;
+    }
+
     if (currentLevelId === "level5") {
       const round = puzzleRounds[currentRoundIndex];
       if (currentStageIndex === 3) {
@@ -1150,6 +1609,93 @@ document.addEventListener("DOMContentLoaded", () => {
       });
   }
 
+  function drawLevel6OriginalObject(round, centerX, centerY, size, isShadow) {
+    if (round.originalShapeId === "house") {
+      const drawPart = isShadow ? drawShadowShape : (shapeId, x, y, partSize) =>
+        drawPuzzleObject(getPuzzleObjectById(shapeId), x, y, partSize);
+      drawPart("square", centerX, centerY + size * 0.18, size * 0.52);
+      drawPart("triangle", centerX, centerY - size * 0.34, size * 0.52);
+      drawPart("rectangle", centerX, centerY + size * 0.32, size * 0.16);
+      return;
+    }
+    if (round.originalShapeId === "rocket") {
+      const drawPart = isShadow ? drawShadowShape : (shapeId, x, y, partSize, selected, rotation) =>
+        drawPuzzleObject(getPuzzleObjectById(shapeId), x, y, partSize, rotation);
+      drawPart("rectangle", centerX, centerY, size * 0.34, false, Math.PI / 2);
+      drawPart("triangle", centerX, centerY - size * 0.48, size * 0.32);
+      drawPart("triangle", centerX - size * 0.24, centerY + size * 0.18, size * 0.24, false, -Math.PI / 2);
+      drawPart("triangle", centerX + size * 0.24, centerY + size * 0.18, size * 0.24, false, Math.PI / 2);
+      return;
+    }
+    if (isShadow) {
+      drawShadowShape(round.originalShapeId, centerX, centerY, size, false);
+    } else {
+      drawPuzzleObject(getPuzzleObjectById(round.originalShapeId), centerX, centerY, size);
+    }
+  }
+
+  function getLevel6ReconstructionSlots(round) {
+    const centerX = canvas.width / 2;
+    const centerY = 132;
+    if (round.originalShapeId === "diamond") {
+      return [{ x: centerX, y: centerY - 25 }, { x: centerX, y: centerY + 25 }];
+    }
+    if (round.originalShapeId === "house") {
+      return [
+        { x: centerX, y: centerY + 16 },
+        { x: centerX, y: centerY - 17 },
+        { x: centerX, y: centerY + 27 }
+      ];
+    }
+    if (round.originalShapeId === "star") {
+      return [
+        { x: centerX, y: centerY },
+        { x: centerX, y: centerY - 27 },
+        { x: centerX - 23, y: centerY + 18 },
+        { x: centerX + 23, y: centerY + 18 }
+      ];
+    }
+    return [
+      { x: centerX, y: centerY - 30 },
+      { x: centerX, y: centerY },
+      { x: centerX - 20, y: centerY + 18 },
+      { x: centerX + 20, y: centerY + 18 }
+    ];
+  }
+
+  function findLevel6ReconstructionSlotAtPoint(x, y) {
+    const round = puzzleRounds[currentRoundIndex];
+    if (!round || !round.targetParts) {
+      return null;
+    }
+    return getLevel6ReconstructionSlots(round).findIndex((slot) =>
+      Math.abs(x - slot.x) <= 20 && Math.abs(y - slot.y) <= 18
+    );
+  }
+
+  function drawLevel6LightSource(angle, centerX, centerY, label, color) {
+    const sourceX = centerX + Math.cos(angle) * 104;
+    const sourceY = centerY + Math.sin(angle) * 44;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(sourceX, sourceY);
+    ctx.lineTo(centerX, centerY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(sourceX, sourceY, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = 'bold 9px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(label, sourceX, sourceY + 18);
+    ctx.restore();
+  }
+
   function getShapeCompositionLayout(shapeIds, centerX, centerY, maxSpan, baseSize) {
     const shapeCount = shapeIds.length;
     const size = shapeCount === 1 ? baseSize : baseSize * (shapeCount === 2 ? 0.64 : 0.48);
@@ -1254,7 +1800,40 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.arc(centerX, shapeCenterY, spotlightRadius, 0, Math.PI * 2);
     ctx.fill();
 
-    if (currentLevelId === "level5" && (currentStageIndex === 2 || currentStageIndex === 3)) {
+    if (currentLevelId === "level6" && currentStageIndex === 0) {
+      drawShadowShape(
+        option.shapeId,
+        centerX + option.shadowOffsetX,
+        shapeCenterY + option.shadowOffsetY,
+        shapeSize * 0.72 * option.shadowScaleX,
+        isSelected,
+        option.shadowRotation
+      );
+    } else if (currentLevelId === "level6" && currentStageIndex === 2) {
+      const shadowSize = shapeSize * 0.56 * option.scale;
+      option.offsets.forEach((offset) => {
+        drawShadowShape(
+          puzzleRounds[currentRoundIndex].objectShapeId,
+          centerX + offset[0],
+          shapeCenterY + offset[1],
+          shadowSize,
+          isSelected,
+          option.rotation
+        );
+      });
+    } else if (currentLevelId === "level6" && currentStageIndex === 3) {
+      const mapping = option.mapping;
+      const rowHeight = Math.min(22, 104 / mapping.length);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = isSelected ? "#f3e8ff" : "#e2e8f0";
+      ctx.font = `bold ${isCompactCanvas ? 14 : 12}px "Segoe UI", system-ui, sans-serif`;
+      mapping.forEach((shadowIndex, index) => {
+        ctx.fillText(`${String.fromCharCode(65 + index)}  ->  ${shadowIndex + 1}`, centerX, option.y + 50 + index * rowHeight);
+      });
+    } else if (currentLevelId === "level6") {
+      drawShadowShape(option.shapeId, centerX, shapeCenterY, shapeSize, isSelected, option.rotation || 0);
+    } else if (currentLevelId === "level5" && (currentStageIndex === 2 || currentStageIndex === 3)) {
       drawShadowShape(option.shapeId, centerX, shapeCenterY, shapeSize, isSelected, option.rotation || 0);
     } else if (currentLevelId === "level5") {
       drawPuzzleObject(getPuzzleObjectById(option.shapeId), centerX, shapeCenterY, shapeSize, option.rotation);
@@ -1298,6 +1877,10 @@ document.addEventListener("DOMContentLoaded", () => {
       gradient.addColorStop(0, "#201044");
       gradient.addColorStop(0.55, "#46217a");
       gradient.addColorStop(1, "#18194f");
+    } else if (currentLevelId === "level6") {
+      gradient.addColorStop(0, "#1c1245");
+      gradient.addColorStop(0.55, "#3b1b70");
+      gradient.addColorStop(1, "#211044");
     } else {
       gradient.addColorStop(0, "#1a0b2e");
       gradient.addColorStop(0.55, "#2e1065");
@@ -1362,7 +1945,15 @@ document.addEventListener("DOMContentLoaded", () => {
               : currentStageIndex === 3
                 ? "FINAL CHALLENGE • ROTATE, COMPLETE, MATCH"
                 : "ADVANCED PUZZLE • IDENTIFY THE ROTATION"
-        : "MATCH THE SHADOW";
+        : currentLevelId === "level6"
+          ? currentStageIndex === 0
+              ? "LIGHT DIRECTION • PREDICT THE SHADOW"
+            : currentStageIndex === 1
+                ? "SHADOW RECONSTRUCTION • BUILD THE ORIGINAL"
+              : currentStageIndex === 2
+                ? "DOUBLE SHADOW • COMPARE TWO LIGHT SOURCES"
+                : "SHADOW DETECTIVE • MATCH THE SCENE"
+          : "MATCH THE SHADOW";
     ctx.fillText(prompt, canvas.width / 2, 247);
     ctx.restore();
 
@@ -1372,6 +1963,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const sequenceOrder = currentLevelId === "level4" && currentStageIndex >= 1
           ? memorySequenceSelection.indexOf(index)
           : -1;
+        const reconstructionSlot = currentLevelId === "level6" && currentStageIndex === 1
+          ? level6PartArrangement.indexOf(index)
+          : -1;
         const displayedOption = sequenceOrder >= 0
           ? {
             ...option,
@@ -1379,11 +1973,15 @@ document.addEventListener("DOMContentLoaded", () => {
               ? `Shadow ${sequenceOrder + 1}: ${option.label}`
               : `${sequenceOrder + 1}. ${option.label}`
           }
-          : option;
+          : reconstructionSlot >= 0
+            ? { ...option, label: `Slot ${reconstructionSlot + 1}: ${option.label}` }
+            : option;
         drawShadowOptionCard(
           displayedOption,
           currentLevelId === "level4" && currentStageIndex >= 1
             ? sequenceOrder >= 0
+            : currentLevelId === "level6" && currentStageIndex === 1
+              ? reconstructionSlot >= 0
             : selectedOptionIndex === index,
           hoveredOptionIndex === index
         );
@@ -1417,6 +2015,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Handle clicking a shadow option (allows switching selection freely)
   function handleCanvasClick(event) {
+    if (currentLevelId === "level6" && puzzleSolved) {
+      return;
+    }
     if (currentLevelId === "level4" && memoryTargetVisible) {
       return;
     }
@@ -1424,6 +2025,24 @@ document.addEventListener("DOMContentLoaded", () => {
     const clickedIndex = findOptionAtPoint(point.x, point.y);
 
     if (clickedIndex !== null) {
+      if (currentLevelId === "level6" && currentStageIndex === 1) {
+        const existingSlot = level6PartArrangement.indexOf(clickedIndex);
+        if (existingSlot === level6ActivePartSlot) {
+          level6PartArrangement[level6ActivePartSlot] = null;
+        } else {
+          if (existingSlot >= 0) {
+            level6PartArrangement[existingSlot] = null;
+          }
+          level6PartArrangement[level6ActivePartSlot] = clickedIndex;
+        }
+        const nextEmptySlot = level6PartArrangement.indexOf(null);
+        if (nextEmptySlot >= 0) {
+          level6ActivePartSlot = nextEmptySlot;
+        }
+        clearStatusMessage();
+        drawPuzzleScene();
+        return;
+      }
       if (currentLevelId === "level4" && currentStageIndex >= 1) {
         if (puzzleSolved) {
           return;
@@ -1449,8 +2068,11 @@ document.addEventListener("DOMContentLoaded", () => {
   function handleCanvasMouseMove(event) {
     const point = getCanvasCoordinates(event);
     const nextHoverIndex = findOptionAtPoint(point.x, point.y);
+    const hoveringAssemblySlot = currentLevelId === "level6"
+      && currentStageIndex === 1
+      && findLevel6ReconstructionSlotAtPoint(point.x, point.y) >= 0;
 
-    canvas.style.cursor = nextHoverIndex !== null ? "pointer" : "default";
+    canvas.style.cursor = nextHoverIndex !== null || hoveringAssemblySlot ? "pointer" : "default";
     if (nextHoverIndex !== hoveredOptionIndex) {
       hoveredOptionIndex = nextHoverIndex;
       drawPuzzleScene();
@@ -1592,9 +2214,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Validate the selected shadow against the current round target.
   function checkAnswer() {
+    if (currentLevelId === "level6" && puzzleSolved) {
+      return;
+    }
+
     const isMissingShapeSequence = currentLevelId === "level5" && currentStageIndex === 1;
     const isOddShadowOut = currentLevelId === "level5" && currentStageIndex === 2;
     const isFinalChallenge = currentLevelId === "level5" && currentStageIndex === 3;
+    const isLevel6Challenge = currentLevelId === "level6";
+    const isLevel6Reconstruction = isLevel6Challenge && currentStageIndex === 1;
     const isMemorySequence = currentLevelId === "level4" && currentStageIndex === 1;
     const isColorRecall = currentLevelId === "level4" && currentStageIndex === 2;
     const isMemoryMaster = currentLevelId === "level4" && currentStageIndex === 3;
@@ -1609,11 +2237,20 @@ document.addEventListener("DOMContentLoaded", () => {
       );
       return;
     }
-    if (!isOrderedMemoryMatch && selectedOptionIndex === null) {
+    const expectedParts = isLevel6Reconstruction ? puzzleRounds[currentRoundIndex].targetParts : null;
+    if (isLevel6Reconstruction && level6PartArrangement.some((optionIndex) => optionIndex === null || optionIndex < 0)) {
+      setStatusMessage(
+        "Fill every blueprint slot with a shadow part before checking.",
+        "status-warning"
+      );
+      return;
+    }
+    if (!isOrderedMemoryMatch && !isLevel6Reconstruction && selectedOptionIndex === null) {
       setStatusMessage(
         isMissingShapeSequence
           ? "Please select a shape first."
-          : isOddShadowOut ? "Please select the shadow that looks different." : "Please select a shadow first.",
+          : isOddShadowOut ? "Please select the shadow that looks different."
+            : isLevel6Challenge ? "Please select an answer first." : "Please select a shadow first.",
         "status-warning"
       );
       console.log(`SHADOW CODE: Check Answer clicked with no ${isMissingShapeSequence ? "shape" : "shadow"} selected.`);
@@ -1622,7 +2259,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const isCorrect = isOrderedMemoryMatch
       ? memorySequenceSelection.every((optionIndex, index) => shadowOptions[optionIndex].id === expectedSequence[index])
-      : shadowOptions[selectedOptionIndex].id === targetShapeId;
+      : isLevel6Reconstruction
+        ? level6PartArrangement.every((optionIndex, index) => shadowOptions[optionIndex].id === expectedParts[index])
+        : shadowOptions[selectedOptionIndex].id === targetShapeId;
     if (isCorrect) {
       if (!puzzleSolved) {
         puzzleSolved = true;
@@ -1630,7 +2269,22 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!completedRounds.has(currentRoundIndex)) {
           const isFirstCompletedPuzzle = completedRounds.size === 0;
           completedRounds.add(currentRoundIndex);
-          currentScore += pointsPerCorrect;
+          if (isLevel6Challenge) {
+            currentScore += Math.max(0, pointsPerCorrect - (level6HintUsed ? 2 : 0));
+            const roundKey = getLevel6RoundKey(currentStageIndex, currentRoundIndex);
+            if (!level6Progress.completedRounds.includes(roundKey)) {
+              level6Progress.completedRounds.push(roundKey);
+            }
+            if (!level6Progress.correctRounds.includes(roundKey)) {
+              level6Progress.correctRounds.push(roundKey);
+            }
+            level6Progress.stageIndex = currentStageIndex;
+            level6Progress.roundIndex = currentRoundIndex;
+            level6Progress.score = currentScore;
+            saveLevel6Progress();
+          } else {
+            currentScore += pointsPerCorrect;
+          }
           updateHud();
           triggerResetFlash(scoreDisplay);
           if (isFirstCompletedPuzzle) {
@@ -1640,6 +2294,14 @@ document.addEventListener("DOMContentLoaded", () => {
         unlockAchievement("perfect-match");
         nextPuzzleButton.classList.remove("hidden");
       }
+      const level6SuccessMessage = currentStageIndex === 0
+        ? "Correct light reading! You predicted the shadow's new direction."
+        : currentStageIndex === 1
+          ? "Reconstruction complete! You placed the shadow parts in the blueprint to reveal the original."
+          : currentStageIndex === 2
+            ? "Double shadow solved! You matched the result from both light sources."
+            : "Case solved! Every object is matched to its correct shadow.";
+      const level6RoundPoints = Math.max(0, pointsPerCorrect - (level6HintUsed ? 2 : 0));
       setStatusMessage(
         isMissingShapeSequence
           ? "Correct! You found the missing shape in the sequence."
@@ -1647,13 +2309,18 @@ document.addEventListener("DOMContentLoaded", () => {
             ? "Correct! You found the odd shadow out."
             : isFinalChallenge
               ? "Correct! The missing shape and rotated shadow match."
-          : isColorRecall
+              : isLevel6Challenge
+                ? `${level6SuccessMessage} +${level6RoundPoints} points${level6HintUsed ? " (hint used: -2)" : ""}.`
+              : isColorRecall
           ? "Correct matches! You remembered every color."
           : isMemoryMaster
             ? "Perfect mix! You matched all four shapes."
             : isMemorySequence ? "Correct sequence! Great memory!" : "Correct! Great job!",
         "status-success"
       );
+      if (isLevel6Reconstruction) {
+        drawPuzzleScene();
+      }
       console.log(`SHADOW CODE: Correct ${isMemoryMaster ? "mixed memory matches" : isColorRecall ? "color matches" : isMemorySequence ? "sequence" : "shadow"} selected. Score: ${currentScore}`);
     } else {
       playGameSound("incorrect");
@@ -1664,6 +2331,14 @@ document.addEventListener("DOMContentLoaded", () => {
             ? "Not quite. Compare the silhouettes and try again."
             : isFinalChallenge
               ? "Not quite. Check both the missing shape and its rotation."
+              : isLevel6Challenge
+                ? currentStageIndex === 0
+                  ? "Not quite. The shadow moves away from the new light source."
+                  : currentStageIndex === 1
+                    ? "Not quite. Recheck each shadow part's blueprint position and orientation."
+                    : currentStageIndex === 2
+                      ? "Not quite. Compare both projections; a single shadow is not enough."
+                      : "Not quite. Compare the object contours against the numbered shadows."
           : isColorRecall
           ? "Not quite. Recheck which color belongs to each shadow."
           : isMemoryMaster
@@ -1692,6 +2367,7 @@ document.addEventListener("DOMContentLoaded", () => {
     levelSelectScreen,
     memoryStageSelectScreen,
     advancedStageSelectScreen,
+    shadowStageSelectScreen,
     gameScreen,
     completionScreen
   ];
@@ -1733,9 +2409,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     isCompactCanvas = compactLayout;
     canvas.height = isCompactCanvas ? 640 : 500;
+    const selectedPartIds = currentLevelId === "level6" && currentStageIndex === 1
+      ? level6PartArrangement.map((index) => index === null ? null : shadowOptions[index].id)
+      : [];
     selectedOptionIndex = null;
     hoveredOptionIndex = null;
     generateShadowOptions();
+    if (selectedPartIds.length > 0) {
+      level6PartArrangement = selectedPartIds.map((id) =>
+        id === null ? null : shadowOptions.findIndex((option) => option.id === id)
+      );
+    }
     drawPuzzleScene();
   }
 
@@ -1745,7 +2429,7 @@ document.addEventListener("DOMContentLoaded", () => {
       memoryRevealTimeoutId = null;
     }
     const round = puzzleRounds[currentRoundIndex];
-    targetShapeId = currentLevelId === "level3" || currentLevelId === "level5"
+    targetShapeId = currentLevelId === "level3" || currentLevelId === "level5" || currentLevelId === "level6"
       ? round.correctOptionId
       : currentLevelId === "level4"
         ? round.targetShapeId || null
@@ -1757,7 +2441,20 @@ document.addEventListener("DOMContentLoaded", () => {
     memoryTargetVisible = isMemoryStage;
     memorySequenceShapeIndex = isMemorySequence ? 0 : -1;
     memorySequenceSelection = [];
-    puzzleInstruction.textContent = currentLevelId === "level3"
+    level6PartArrangement = currentLevelId === "level6" && currentStageIndex === 1
+      ? Array(round.targetParts.length).fill(null)
+      : [];
+    level6ActivePartSlot = 0;
+    level6HintUsed = false;
+    puzzleInstruction.textContent = currentLevelId === "level6"
+      ? currentStageIndex === 0
+        ? "Follow the two light positions. Choose the shadow cast after the source moves."
+        : currentStageIndex === 1
+          ? "Click a blueprint slot, then click a shadow part to place it. Choose a slot to rearrange pieces."
+          : currentStageIndex === 2
+            ? "Two lamps cast at once. Compare the paired silhouettes and select the combined shadow."
+            : "Inspect each object and the shuffled shadow evidence. Choose the mapping that matches every contour."
+      : currentLevelId === "level3"
       ? round.instruction
       : currentLevelId === "level5"
         ? currentStageIndex === 1
@@ -1776,14 +2473,42 @@ document.addEventListener("DOMContentLoaded", () => {
               ? "Memorize the four colored shapes shown above the shadows. Once hidden, select the four shapes in the same left-to-right order."
               : "Remember the shape while it is shown. It will disappear after a few seconds."
         : "";
-    puzzleInstruction.classList.toggle("hidden", currentLevelId !== "level3" && currentLevelId !== "level5" && !isMemoryStage);
+    puzzleInstruction.classList.toggle("hidden", currentLevelId !== "level3" && currentLevelId !== "level5" && currentLevelId !== "level6" && !isMemoryStage);
     puzzleSolved = completedRounds.has(currentRoundIndex);
     selectedOptionIndex = null;
     hoveredOptionIndex = null;
     checkButton.disabled = isMemoryStage;
     nextPuzzleButton.classList.toggle("hidden", !puzzleSolved);
+    level6HintButton.classList.toggle("hidden", currentLevelId !== "level6" || puzzleSolved);
+    level6HintButton.disabled = false;
+    level6HintButton.textContent = "Show Hint (-2 pts)";
     clearStatusMessage();
     generateShadowOptions();
+    if (currentLevelId === "level6" && puzzleSolved) {
+      const roundKey = getLevel6RoundKey(currentStageIndex, currentRoundIndex);
+      const correct = level6Progress.correctRounds.includes(roundKey);
+      selectedOptionIndex = currentStageIndex === 1
+        ? null
+        : shadowOptions.findIndex((option) => option.id === targetShapeId);
+      if (currentStageIndex === 1 && correct) {
+        level6PartArrangement = round.targetParts.map((partId) =>
+          shadowOptions.findIndex((option) => option.id === partId)
+        );
+      }
+      setStatusMessage(
+        correct
+          ? "Correct! Progress saved."
+          : "This round was completed without points.",
+        correct ? "status-success" : "status-warning"
+      );
+    }
+    nextPuzzleButton.textContent = currentLevelId !== "level6"
+      ? "Next Puzzle"
+      : currentRoundIndex < totalRounds - 1
+        ? "Next Round"
+        : currentStageIndex < levelDefinitions.level6.stages.length - 1
+          ? "Next Stage"
+          : "Finish Level 6";
     updateHud();
     drawPuzzleScene();
     if (isMemoryStage) {
@@ -1816,6 +2541,98 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function getLevel6RoundKey(stageIndex, roundIndex) {
+    return `${stageIndex}:${roundIndex}`;
+  }
+
+  function isLevel6StageUnlocked(stageIndex) {
+    for (let previousStage = 0; previousStage < stageIndex; previousStage += 1) {
+      for (let roundIndex = 0; roundIndex < 4; roundIndex += 1) {
+        if (!level6Progress.completedRounds.includes(getLevel6RoundKey(previousStage, roundIndex))) {
+          return false;
+        }
+      }
+
+      if (currentLevelId === "level6" && currentStageIndex === 1) {
+        const clickedSlot = findLevel6ReconstructionSlotAtPoint(point.x, point.y);
+        if (clickedSlot >= 0) {
+          level6ActivePartSlot = clickedSlot;
+          clearStatusMessage();
+          drawPuzzleScene();
+        }
+      }
+    }
+    return true;
+  }
+
+  function refreshShadowStageSelection() {
+    shadowStageButtons.forEach((button, index) => {
+      const stage = levelDefinitions.level6.stages[index];
+      const isUnlocked = isLevel6StageUnlocked(index);
+      const isComplete = stage.rounds.every((round, roundIndex) =>
+        level6Progress.completedRounds.includes(getLevel6RoundKey(index, roundIndex))
+      );
+      button.disabled = !isUnlocked;
+      button.classList.toggle("level-unlocked", isUnlocked);
+      button.classList.toggle("level-locked", !isUnlocked);
+      button.querySelector(".level-name").textContent = stage.title;
+      button.querySelector(".level-tag").textContent = isComplete
+        ? "Replay"
+        : index === level6Progress.stageIndex ? "Continue" : isUnlocked ? "Play" : "Locked";
+    });
+  }
+
+  function startLevel6(stageIndex = level6Progress.stageIndex) {
+    if (level6Progress.completed && stageIndex === 0) {
+      level6Progress = createEmptyLevel6Progress();
+      saveLevel6Progress();
+    }
+    if (!isLevel6StageUnlocked(stageIndex)) {
+      shadowStageSelectStatus.textContent = "Complete the previous stage to unlock this challenge.";
+      return;
+    }
+    currentLevelId = "level6";
+    currentStageIndex = stageIndex;
+    currentRoundIndex = stageIndex === level6Progress.stageIndex ? level6Progress.roundIndex : 0;
+    currentScore = level6Progress.score;
+    level6Progress.stageIndex = currentStageIndex;
+    level6Progress.roundIndex = currentRoundIndex;
+    saveLevel6Progress();
+    puzzleRounds = levelDefinitions.level6.stages[currentStageIndex].rounds;
+    totalRounds = puzzleRounds.length;
+    completedRounds.clear();
+    level6Progress.completedRounds.forEach((roundKey) => {
+      const [stageIndex, roundIndex] = roundKey.split(":").map(Number);
+      if (stageIndex === currentStageIndex) {
+        completedRounds.add(roundIndex);
+      }
+    });
+    gameScreen.classList.remove("level-two-theme", "level-three-theme", "memory-challenge-theme", "level-five-theme");
+    gameScreen.classList.add("level-six-theme");
+    loadCurrentRound();
+    showScreen(gameScreen);
+    console.log(`SHADOW CODE: Level 6 Stage ${currentStageIndex + 1} opened.`);
+  }
+
+  function advanceLevel6Stage() {
+    if (currentStageIndex === levelDefinitions.level6.stages.length - 1) {
+      level6Progress.completed = true;
+      saveLevel6Progress();
+      showLevel6CompletionScreen();
+      return;
+    }
+
+    currentStageIndex += 1;
+    currentRoundIndex = 0;
+    puzzleRounds = levelDefinitions.level6.stages[currentStageIndex].rounds;
+    totalRounds = puzzleRounds.length;
+    level6Progress.stageIndex = currentStageIndex;
+    level6Progress.roundIndex = currentRoundIndex;
+    completedRounds.clear();
+    saveLevel6Progress();
+    loadCurrentRound(true);
+  }
+
   function startLevel(levelId) {
     if (levelId === "level4") {
       if (unlockedLevels.has("level4")) {
@@ -1829,7 +2646,11 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return;
     }
-    if (!levelDefinitions[levelId] || (levelId === "level3" && !unlockedLevels.has("level3"))) {
+    if (levelId === "level6") {
+      startLevel6(0);
+      return;
+    }
+    if (!levelDefinitions[levelId] || (levelId === "level3" && !unlockedLevels.has(levelId))) {
       return;
     }
     currentLevelId = levelId;
@@ -1840,6 +2661,7 @@ document.addEventListener("DOMContentLoaded", () => {
     completedRounds.clear();
     gameScreen.classList.toggle("level-two-theme", currentLevelId === "level2");
     gameScreen.classList.toggle("level-three-theme", currentLevelId === "level3");
+    gameScreen.classList.toggle("level-six-theme", currentLevelId === "level6");
     gameScreen.classList.remove("memory-challenge-theme", "level-five-theme");
     loadCurrentRound();
     showScreen(gameScreen);
@@ -1861,6 +2683,7 @@ document.addEventListener("DOMContentLoaded", () => {
     currentScore = 0;
     completedRounds.clear();
     gameScreen.classList.remove("level-two-theme", "level-three-theme", "level-five-theme");
+    gameScreen.classList.remove("level-six-theme");
     gameScreen.classList.add("memory-challenge-theme");
     loadCurrentRound();
     showScreen(gameScreen);
@@ -1882,6 +2705,7 @@ document.addEventListener("DOMContentLoaded", () => {
     currentScore = 0;
     completedRounds.clear();
     gameScreen.classList.remove("level-two-theme", "level-three-theme", "memory-challenge-theme");
+    gameScreen.classList.remove("level-six-theme");
     gameScreen.classList.add("level-five-theme");
     loadCurrentRound();
     showScreen(gameScreen);
@@ -1893,10 +2717,14 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function showCompletionScreen() {
+    if (currentLevelId === "level6") {
+      showLevel6CompletionScreen();
+      return;
+    }
     completionScore.textContent = `${currentScore} / ${totalRounds * pointsPerCorrect}`;
     completionCount.textContent = `${completedRounds.size} / ${totalRounds}`;
     const completedLevel = completedRounds.size === totalRounds;
-    const isMixedLevelCompletion = ["level2", "level3", "level4", "level5"].includes(currentLevelId);
+    const isMixedLevelCompletion = ["level2", "level3", "level4", "level5", "level6"].includes(currentLevelId);
     const levelName = currentLevelId === "level2"
       ? "Shape Challenge"
       : currentLevelId === "level3"
@@ -1905,6 +2733,8 @@ document.addEventListener("DOMContentLoaded", () => {
           ? "Memory Challenge"
           : currentLevelId === "level5"
             ? "Advanced Puzzle"
+            : currentLevelId === "level6"
+                ? "Shadow Mastery"
           : "Star Shadow";
     completionBadge.textContent = completedLevel && isMixedLevelCompletion
         ? currentLevelId === "level4" || currentLevelId === "level5"
@@ -1926,6 +2756,8 @@ document.addEventListener("DOMContentLoaded", () => {
         : "Congratulations!";
     completionSubtitle.textContent = completedLevel && currentLevelId === "level2"
       ? "You matched all four shapes!"
+      : completedLevel && currentLevelId === "level6"
+        ? "You matched all four shapes to their shadows!"
       : completedLevel && currentLevelId === "level3"
         ? `You completed all ${totalRounds} mixed-shape challenges!`
         : completedLevel && currentLevelId === "level5"
@@ -1980,16 +2812,55 @@ document.addEventListener("DOMContentLoaded", () => {
     completionScreen.classList.add("results-enter");
   }
 
+  function showLevel6CompletionScreen() {
+    const totalLevel6Rounds = levelDefinitions.level6.stages.reduce(
+      (total, stage) => total + stage.rounds.length,
+      0
+    );
+    completionScore.textContent = `${currentScore} / ${totalLevel6Rounds * pointsPerCorrect}`;
+    completionCount.textContent = `${level6Progress.completedRounds.length} / ${totalLevel6Rounds}`;
+    completionBadge.textContent = "Level 6 Shadow Mastery Complete";
+    completionTitle.textContent = "Shadow Mastery Complete!";
+    completionSubtitle.textContent = "You solved all four unique shadow stages and 16 rounds!";
+    nextStageButton.classList.add("hidden");
+    renderStarRating(getShadowCodeStarRating(Math.round(currentScore / totalLevel6Rounds * 4)));
+    unlockAchievement("puzzle-master");
+    if (currentScore === totalLevel6Rounds * pointsPerCorrect) {
+      unlockAchievement("perfect-score");
+    }
+    playGameSound("game-complete");
+    renderAchievementRewards();
+    showScreen(completionScreen);
+    completionScreen.classList.remove("results-enter");
+    void completionScreen.offsetWidth;
+    completionScreen.classList.add("results-enter");
+  }
+
   function nextPuzzle() {
     if (!puzzleSolved) {
       return;
     }
     playGameSound("puzzle-complete");
     if (currentRoundIndex + 1 >= totalRounds) {
+      if (currentLevelId === "level6") {
+        if (currentStageIndex < levelDefinitions.level6.stages.length - 1) {
+          advanceLevel6Stage();
+        } else {
+          level6Progress.completed = true;
+          saveLevel6Progress();
+          showLevel6CompletionScreen();
+        }
+        return;
+      }
       showCompletionScreen();
       return;
     }
     currentRoundIndex += 1;
+    if (currentLevelId === "level6") {
+      level6Progress.stageIndex = currentStageIndex;
+      level6Progress.roundIndex = currentRoundIndex;
+      saveLevel6Progress();
+    }
     loadCurrentRound(true);
   }
 
@@ -2019,6 +2890,13 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log("SHADOW CODE: Advanced Puzzle stage selection opened.");
   }
 
+  function openShadowStageSelect(message = "") {
+    shadowStageSelectStatus.textContent = message;
+    refreshShadowStageSelection();
+    showScreen(shadowStageSelectScreen);
+    console.log("SHADOW CODE: Shadow Mastery stage selection opened.");
+  }
+
   function goBackFromGame() {
     if (currentLevelId === "level4") {
       openMemoryStageSelect();
@@ -2026,6 +2904,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (currentLevelId === "level5") {
       openAdvancedStageSelect();
+      return;
+    }
+    if (currentLevelId === "level6") {
+      openShadowStageSelect();
       return;
     }
     goToLevelSelect();
@@ -2040,12 +2922,22 @@ document.addEventListener("DOMContentLoaded", () => {
       openAdvancedStageSelect();
       return;
     }
+    if (currentLevelId === "level6") {
+      openShadowStageSelect();
+      return;
+    }
     goToLevelSelect();
   }
 
   // Restart the active round without clearing the overall score or completed rounds
   function restartGame() {
+    const level6HintWasUsed = currentLevelId === "level6" && level6HintUsed;
     loadCurrentRound();
+    if (level6HintWasUsed) {
+      level6HintUsed = true;
+      level6HintButton.disabled = true;
+      level6HintButton.textContent = "Hint Used";
+    }
 
     // Show clear visual confirmation that Restart worked
     triggerResetFlash(levelDisplay);
@@ -2053,8 +2945,8 @@ document.addEventListener("DOMContentLoaded", () => {
     triggerResetFlash(canvasWrapper);
 
     setStatusMessage(
-      `Round ${currentRoundIndex + 1} restarted. Score preserved: ${currentScore}.`,
-      null,
+      `Round ${currentRoundIndex + 1} restarted. Score preserved: ${currentScore}.${level6HintWasUsed ? " Hint penalty remains for this round." : ""}`,
+      level6HintWasUsed ? "status-warning" : null,
       2500
     );
 
@@ -2118,6 +3010,17 @@ document.addEventListener("DOMContentLoaded", () => {
   if (level5Button) {
     level5Button.addEventListener("click", () => startLevel("level5"));
   }
+  if (level6Button) {
+    level6Button.addEventListener("click", () => startLevel6(0));
+  }
+  shadowStageButtons.forEach((button, index) => {
+    if (button) {
+      button.addEventListener("click", () => startLevel6(index));
+    }
+  });
+  if (shadowStagesBackButton) {
+    shadowStagesBackButton.addEventListener("click", openLevelSelect);
+  }
   if (memoryStage1Button) {
     memoryStage1Button.addEventListener("click", () => startMemoryStage(0));
   }
@@ -2150,6 +3053,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (checkButton) {
     checkButton.addEventListener("click", checkAnswer);
+  }
+  if (level6HintButton) {
+    level6HintButton.addEventListener("click", showLevel6Hint);
   }
   if (nextPuzzleButton) {
     nextPuzzleButton.addEventListener("click", nextPuzzle);
