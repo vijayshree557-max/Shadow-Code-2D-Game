@@ -55,6 +55,12 @@ document.addEventListener("DOMContentLoaded", () => {
       screen: document.getElementById("light-detective-stage-select-screen"),
       backButton: document.getElementById("light-detective-stages-back-button"),
       stageButtonPrefix: "light-detective-stage-"
+    },
+    {
+      level: 9,
+      screen: document.getElementById("shadow-combination-stage-select-screen"),
+      backButton: document.getElementById("shadow-combination-stages-back-button"),
+      stageButtonPrefix: "shadow-combination-stage-"
     }
   ];
 
@@ -164,6 +170,39 @@ document.addEventListener("DOMContentLoaded", () => {
         };
       });
       return;
+    }
+
+    if (currentLevel === 9) {
+      const round = getCurrentCombinationRound();
+      if (round) {
+        const correctIds = round.parts.map((part) => part.objectId);
+        const correctKey = getCombinationKey(correctIds);
+        const allCombos = buildShapeCombinations(correctIds.length);
+        const wrongCombos = shuffleItems(
+          allCombos.filter((comboIds) => getCombinationKey(comboIds) !== correctKey)
+        ).slice(0, 3);
+        const optionCombos = shuffleItems([correctIds, ...wrongCombos]);
+        const gap = (canvas.width - sidePadding * 2 - cardWidth * 4) / 3;
+
+        shadowOptions = optionCombos.map((comboIds, index) => {
+          const comboKey = getCombinationKey(comboIds);
+          const labels = comboIds.map((id) => {
+            const obj = getPuzzleObjectById(id);
+            return obj ? obj.label : id;
+          });
+          return {
+            id: comboKey,
+            comboKey,
+            objectIds: comboIds,
+            label: labels.join(" + "),
+            x: startX + index * (cardWidth + gap),
+            y: 268,
+            width: cardWidth,
+            height: 192
+          };
+        });
+        return;
+      }
     }
 
     const shuffledObjects = shuffleItems(puzzleObjects);
@@ -350,6 +389,132 @@ document.addEventListener("DOMContentLoaded", () => {
       ]
     }
   ];
+  const shadowCombinationStages = [
+    {
+      name: "Twin Shadows",
+      rounds: [
+        {
+          parts: [
+            { objectId: "star", dx: -25, dy: 0, size: 36 },
+            { objectId: "circle", dx: 25, dy: 0, size: 34 }
+          ]
+        },
+        {
+          parts: [
+            { objectId: "square", dx: -25, dy: 4, size: 34 },
+            { objectId: "triangle", dx: 25, dy: -4, size: 36 }
+          ]
+        },
+        {
+          parts: [
+            { objectId: "circle", dx: -25, dy: 2, size: 34 },
+            { objectId: "triangle", dx: 25, dy: -2, size: 36 }
+          ]
+        },
+        {
+          parts: [
+            { objectId: "star", dx: -25, dy: 0, size: 36 },
+            { objectId: "square", dx: 25, dy: 0, size: 34 }
+          ]
+        }
+      ]
+    },
+    {
+      name: "Offset Merge",
+      rounds: [
+        {
+          parts: [
+            { objectId: "triangle", dx: -20, dy: -16, size: 35 },
+            { objectId: "star", dx: 20, dy: 16, size: 35 }
+          ]
+        },
+        {
+          parts: [
+            { objectId: "circle", dx: 0, dy: -21, size: 33 },
+            { objectId: "square", dx: 0, dy: 21, size: 33 }
+          ]
+        },
+        {
+          parts: [
+            { objectId: "square", dx: 20, dy: -14, size: 33 },
+            { objectId: "star", dx: -20, dy: 16, size: 35 }
+          ]
+        },
+        {
+          parts: [
+            { objectId: "triangle", dx: 0, dy: -22, size: 34 },
+            { objectId: "circle", dx: 0, dy: 20, size: 33 }
+          ]
+        }
+      ]
+    },
+    {
+      name: "Triple Stack",
+      rounds: [
+        {
+          parts: [
+            { objectId: "star", dx: 0, dy: -23, size: 32 },
+            { objectId: "circle", dx: -26, dy: 16, size: 30 },
+            { objectId: "square", dx: 26, dy: 16, size: 30 }
+          ]
+        },
+        {
+          parts: [
+            { objectId: "triangle", dx: 0, dy: -24, size: 32 },
+            { objectId: "circle", dx: -26, dy: 16, size: 30 },
+            { objectId: "square", dx: 26, dy: 16, size: 30 }
+          ]
+        },
+        {
+          parts: [
+            { objectId: "star", dx: -26, dy: -12, size: 31 },
+            { objectId: "square", dx: 26, dy: -12, size: 30 },
+            { objectId: "triangle", dx: 0, dy: 22, size: 32 }
+          ]
+        },
+        {
+          parts: [
+            { objectId: "circle", dx: -26, dy: -12, size: 30 },
+            { objectId: "star", dx: 26, dy: -12, size: 31 },
+            { objectId: "triangle", dx: 0, dy: 22, size: 32 }
+          ]
+        }
+      ]
+    },
+    {
+      name: "Combination Master",
+      rounds: [
+        {
+          parts: [
+            { objectId: "square", dx: -28, dy: -10, size: 30 },
+            { objectId: "star", dx: 24, dy: -14, size: 33 },
+            { objectId: "circle", dx: 0, dy: 22, size: 30 }
+          ]
+        },
+        {
+          parts: [
+            { objectId: "triangle", dx: -28, dy: 12, size: 32 },
+            { objectId: "circle", dx: 0, dy: -22, size: 30 },
+            { objectId: "star", dx: 28, dy: 14, size: 31 }
+          ]
+        },
+        {
+          parts: [
+            { objectId: "triangle", dx: 0, dy: -22, size: 33 },
+            { objectId: "square", dx: -28, dy: 14, size: 30 },
+            { objectId: "circle", dx: 28, dy: 14, size: 30 }
+          ]
+        },
+        {
+          parts: [
+            { objectId: "star", dx: -28, dy: 14, size: 32 },
+            { objectId: "triangle", dx: 26, dy: -16, size: 31 },
+            { objectId: "square", dx: 18, dy: 18, size: 29 }
+          ]
+        }
+      ]
+    }
+  ];
   const achievementDefinitions = [
     { id: "first-victory", name: "First Victory", description: "Complete your first puzzle.", icon: "1" },
     { id: "perfect-match", name: "Perfect Match", description: "Match a target with its shadow.", icon: "\u2713" },
@@ -465,10 +630,72 @@ document.addEventListener("DOMContentLoaded", () => {
     return stage ? stage.rounds[currentRoundIndex] : null;
   }
 
+  function getCombinationKey(objectIds) {
+    return [...objectIds].sort().join("+");
+  }
+
+  function buildShapeCombinations(comboSize) {
+    const shapeIds = puzzleObjects.map((obj) => obj.id);
+    const combos = [];
+
+    function pick(startIndex, currentCombo) {
+      if (currentCombo.length === comboSize) {
+        combos.push([...currentCombo]);
+        return;
+      }
+      for (let i = startIndex; i < shapeIds.length; i += 1) {
+        currentCombo.push(shapeIds[i]);
+        pick(i + 1, currentCombo);
+        currentCombo.pop();
+      }
+    }
+
+    pick(0, []);
+    return combos;
+  }
+
+  function getCurrentCombinationRound() {
+    const stage = shadowCombinationStages[currentStage - 1];
+    if (!stage) {
+      return null;
+    }
+    const round = stage.rounds[currentRoundIndex];
+    if (!round) {
+      return null;
+    }
+    return {
+      ...round,
+      comboKey: getCombinationKey(round.parts.map((part) => part.objectId))
+    };
+  }
+
+  function drawCombinedShadow(parts, centerX, centerY) {
+    // Pass 1: subtle purple outer glow & rim around the merged silhouette
+    ctx.save();
+    ctx.shadowColor = "rgba(167, 139, 250, 0.55)";
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(192, 132, 252, 0.45)";
+    parts.forEach((part) => {
+      traceShapeById(part.objectId, centerX + part.dx, centerY + part.dy, part.size);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // Pass 2: solid dark fill across all parts so they merge into one combined shadow
+    ctx.save();
+    ctx.fillStyle = "#060411";
+    parts.forEach((part) => {
+      traceShapeById(part.objectId, centerX + part.dx, centerY + part.dy, part.size);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
   // Draw only the current round's target prominently above the shadow choices.
   function drawCurrentTarget() {
     const targetObject = getPuzzleObjectById(targetShapeId);
-    if (!targetObject) {
+    if (!targetObject && currentLevel !== 9) {
       return;
     }
 
@@ -479,6 +706,33 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.lineWidth = 2;
     ctx.strokeStyle = "rgba(167, 139, 250, 0.55)";
     ctx.stroke();
+
+    if (currentLevel === 9) {
+      const round = getCurrentCombinationRound();
+      const centerX = canvas.width / 2;
+      const centerY = 134;
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#c4b5fd";
+      ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText("COMBINED SHADOW", centerX, 52);
+
+      // Soft backlight behind the merged shadow so edges stay crisp
+      const spotlight = ctx.createRadialGradient(centerX, centerY, 12, centerX, centerY, 82);
+      spotlight.addColorStop(0, "rgba(167, 139, 250, 0.28)");
+      spotlight.addColorStop(1, "rgba(15, 23, 42, 0)");
+      ctx.fillStyle = spotlight;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, 82, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (round) {
+        drawCombinedShadow(round.parts, centerX, centerY);
+      }
+      ctx.restore();
+      return;
+    }
 
     if (currentLevel === 8) {
       const round = getCurrentLightRound();
@@ -615,8 +869,39 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // Dark shadow silhouette (or light-direction preview in Level 8)
-    if (currentLevel === 8) {
+    // Dark shadow silhouette (or light-direction preview in Level 8, object combos in Level 9)
+    if (currentLevel === 9 && Array.isArray(option.objectIds)) {
+      if (option.objectIds.length === 2) {
+        const leftObj = getPuzzleObjectById(option.objectIds[0]);
+        const rightObj = getPuzzleObjectById(option.objectIds[1]);
+        if (leftObj) {
+          drawPuzzleObject(leftObj, centerX - 36, shapeCenterY, 24);
+        }
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#c4b5fd";
+        ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText("+", centerX, shapeCenterY);
+        ctx.restore();
+        if (rightObj) {
+          drawPuzzleObject(rightObj, centerX + 36, shapeCenterY, 24);
+        }
+      } else {
+        const triPositions = [
+          { x: centerX, y: shapeCenterY - 26 },
+          { x: centerX - 33, y: shapeCenterY + 22 },
+          { x: centerX + 33, y: shapeCenterY + 22 }
+        ];
+        option.objectIds.forEach((objectId, idx) => {
+          const obj = getPuzzleObjectById(objectId);
+          const pos = triPositions[idx];
+          if (obj && pos) {
+            drawPuzzleObject(obj, pos.x, pos.y, 20);
+          }
+        });
+      }
+    } else if (currentLevel === 8) {
       const previewLength = Math.min((option.shadowLength || 32) * 0.36, 22);
       const lightOrbX = centerX + option.directionX * 38;
       const lightOrbY = shapeCenterY + option.directionY * 38;
@@ -676,8 +961,10 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = isSelected ? "#f3e8ff" : "#cbd5e1";
-    ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(option.label, centerX, option.y + option.height - 22);
+    ctx.font = currentLevel === 9
+      ? 'bold 13px "Segoe UI", system-ui, sans-serif'
+      : 'bold 15px "Segoe UI", system-ui, sans-serif';
+    ctx.fillText(option.label, centerX, option.y + option.height - 22, option.width - 16);
 
     ctx.restore();
   }
@@ -729,9 +1016,12 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.fillStyle = "#e2e8f0";
     ctx.font = 'bold 19px "Segoe UI", system-ui, sans-serif';
     const stagePrompts = ["MOVING LIGHT", "COMPLEX SHADOWS", "SHADOW ROTATION", "EXPERT SHADOW MASTER"];
-    const prompt = currentLevel === 7
-      ? stagePrompts[currentStage - 1]
-      : "MATCH THE SHADOW";
+    let prompt = "MATCH THE SHADOW";
+    if (currentLevel === 7) {
+      prompt = stagePrompts[currentStage - 1];
+    } else if (currentLevel === 9) {
+      prompt = "WHICH OBJECTS MAKE THIS SHADOW?";
+    }
     ctx.fillText(prompt, canvas.width / 2, 247);
     ctx.restore();
 
@@ -940,10 +1230,17 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const isLevel8 = currentLevel === 8;
+    const isLevel9 = currentLevel === 9;
     const currentLightRound = isLevel8 ? getCurrentLightRound() : null;
-    const isCorrect = isLevel8
-      ? Boolean(currentLightRound && selectedOption.directionId === currentLightRound.directionId)
-      : selectedOption.id === targetShapeId;
+    const currentCombinationRound = isLevel9 ? getCurrentCombinationRound() : null;
+    let isCorrect = selectedOption.id === targetShapeId;
+    if (isLevel8) {
+      isCorrect = Boolean(currentLightRound && selectedOption.directionId === currentLightRound.directionId);
+    } else if (isLevel9) {
+      isCorrect = Boolean(
+        currentCombinationRound && selectedOption.comboKey === currentCombinationRound.comboKey
+      );
+    }
 
     if (isCorrect) {
       if (!puzzleSolved) {
@@ -1003,6 +1300,7 @@ document.addEventListener("DOMContentLoaded", () => {
     shadowStageSelectScreen,
     stageSelectionGroups.find((group) => group.level === 7).screen,
     stageSelectionGroups.find((group) => group.level === 8).screen,
+    stageSelectionGroups.find((group) => group.level === 9).screen,
     gameScreen,
     completionScreen
   ];
@@ -1054,7 +1352,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function loadCurrentRound(animate = false) {
     const lightRound = currentLevel === 8 ? getCurrentLightRound() : null;
-    targetShapeId = lightRound ? lightRound.objectId : puzzleRounds[currentRoundIndex];
+    const combinationRound = currentLevel === 9 ? getCurrentCombinationRound() : null;
+    if (lightRound) {
+      targetShapeId = lightRound.objectId;
+    } else if (combinationRound) {
+      targetShapeId = combinationRound.parts[0].objectId;
+    } else {
+      targetShapeId = puzzleRounds[currentRoundIndex];
+    }
     puzzleSolved = completedRounds.has(currentRoundIndex);
     selectedOptionIndex = null;
     hoveredOptionIndex = null;
@@ -1097,27 +1402,40 @@ document.addEventListener("DOMContentLoaded", () => {
       "Expert Shadow Master"
     ];
     const detectiveStageNames = lightSourceStages.map((stage) => stage.name);
+    const combinationStageNames = shadowCombinationStages.map((stage) => stage.name);
     const isExpertChallenge = currentLevel === 7;
     const isLightDetective = currentLevel === 8;
-    const stageNames = isExpertChallenge ? expertStageNames : detectiveStageNames;
+    const isShadowCombination = currentLevel === 9;
+    const hasStages = isExpertChallenge || isLightDetective || isShadowCombination;
+    let stageNames = detectiveStageNames;
+    if (isExpertChallenge) {
+      stageNames = expertStageNames;
+    } else if (isShadowCombination) {
+      stageNames = combinationStageNames;
+    }
+
     completionScore.textContent = `${currentScore} / ${totalRounds * pointsPerCorrect}`;
     completionCount.textContent = `${completedRounds.size} / ${totalRounds}`;
-    completionBadge.textContent = isExpertChallenge || isLightDetective
+    completionBadge.textContent = hasStages
       ? `Level ${currentLevel} · Stage ${currentStage} Complete`
       : "All Rounds Complete";
-    completionTitle.textContent = isExpertChallenge || isLightDetective
+    completionTitle.textContent = hasStages
       ? `${stageNames[currentStage - 1]} Complete!`
       : "Congratulations!";
-    completionSubtitle.textContent = isExpertChallenge || isLightDetective
+    let stageCompleteSummary = "You completed all four expert shadow stages!";
+    if (isLightDetective) {
+      stageCompleteSummary = "You solved all four light source cases!";
+    } else if (isShadowCombination) {
+      stageCompleteSummary = "You mastered all four shadow combination stages!";
+    }
+    completionSubtitle.textContent = hasStages
       ? currentStage < stageNames.length
         ? `Next up: ${stageNames[currentStage]}.`
-        : isLightDetective
-          ? "You solved all four light source cases!"
-          : "You completed all four expert shadow stages!"
+        : stageCompleteSummary
       : "You completed all puzzles!";
     nextStageButton.classList.toggle(
       "hidden",
-      !(isExpertChallenge || isLightDetective) || currentStage >= stageNames.length
+      !hasStages || currentStage >= stageNames.length
     );
     renderStarRating(getShadowCodeStarRating(currentScore));
     if (completedRounds.size === totalRounds) {
@@ -1248,12 +1566,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (playAgainButton) {
     playAgainButton.addEventListener("click", () => {
-      startGame(currentLevel === 7 || currentLevel === 8 ? currentLevel : 1, 1);
+      const replayLevel = currentLevel >= 7 && currentLevel <= 9 ? currentLevel : 1;
+      startGame(replayLevel, 1);
     });
   }
   if (nextStageButton) {
     nextStageButton.addEventListener("click", () => {
-      if ((currentLevel === 7 || currentLevel === 8) && currentStage < 4) {
+      if (currentLevel >= 7 && currentLevel <= 9 && currentStage < 4) {
         startGame(currentLevel, currentStage + 1);
       }
     });
