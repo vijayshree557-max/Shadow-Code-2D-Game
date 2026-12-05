@@ -525,10 +525,37 @@ document.addEventListener("DOMContentLoaded", () => {
     {
       name: "Hidden Silhouette",
       rounds: [
-        { objectId: "triangle", maskStyle: "horizontal-band" },
-        { objectId: "star", maskStyle: "center-veil" },
-        { objectId: "circle", maskStyle: "top-bottom-veil" },
-        { objectId: "square", maskStyle: "center-curtain" }
+        { objectId: "triangle", maskStyle: "horizontal-band", rotation: 0 },
+        { objectId: "star", maskStyle: "center-veil", rotation: 0 },
+        { objectId: "circle", maskStyle: "top-bottom-veil", rotation: 0 },
+        { objectId: "square", maskStyle: "center-curtain", rotation: 0 }
+      ]
+    },
+    {
+      name: "Shadow Rotation",
+      rounds: [
+        { objectId: "square", maskStyle: "none", rotation: Math.PI / 4 },
+        { objectId: "triangle", maskStyle: "none", rotation: Math.PI },
+        { objectId: "star", maskStyle: "none", rotation: Math.PI / 5 },
+        { objectId: "circle", maskStyle: "none", rotation: Math.PI / 3 }
+      ]
+    },
+    {
+      name: "Shadow Mystery",
+      rounds: [
+        { objectId: "star", maskStyle: "diagonal-split", rotation: 0 },
+        { objectId: "square", maskStyle: "eclipse-edge", rotation: 0 },
+        { objectId: "triangle", maskStyle: "twin-slit", rotation: 0 },
+        { objectId: "circle", maskStyle: "cross-mist", rotation: 0 }
+      ]
+    },
+    {
+      name: "Ultimate Shadow Master",
+      rounds: [
+        { objectId: "triangle", maskStyle: "center-veil", rotation: Math.PI / 2, hasGhostEcho: true },
+        { objectId: "square", maskStyle: "horizontal-band", rotation: Math.PI / 4, hasGhostEcho: true },
+        { objectId: "circle", maskStyle: "diagonal-split", rotation: Math.PI / 6, hasGhostEcho: true },
+        { objectId: "star", maskStyle: "top-bottom-veil", rotation: Math.PI / 5, hasGhostEcho: true }
       ]
     }
   ];
@@ -714,7 +741,15 @@ document.addEventListener("DOMContentLoaded", () => {
     return stage ? stage.rounds[currentRoundIndex] : null;
   }
 
-  function drawHiddenSilhouette(objectId, centerX, centerY, size, maskStyle) {
+  function drawHiddenSilhouette(
+    objectId,
+    centerX,
+    centerY,
+    size,
+    maskStyle,
+    rotation = 0,
+    hasGhostEcho = false
+  ) {
     ctx.save();
 
     // Soft spotlight behind the hidden silhouette
@@ -726,7 +761,36 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.arc(centerX, centerY, 78, 0, Math.PI * 2);
     ctx.fill();
 
-    // Draw the dark silhouette with a crisp subtle violet rim
+    // Subtle dashed rotation arc indicator when a shadow is rotated
+    if (rotation !== 0) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(192, 132, 252, 0.48)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, size + 13, -Math.PI * 0.78, -Math.PI * 0.12);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Optional ghost echo shadow behind the rotated silhouette (Stage 4)
+    if (hasGhostEcho) {
+      ctx.save();
+      ctx.translate(centerX + 9, centerY + 7);
+      ctx.rotate(rotation);
+      ctx.translate(-(centerX + 9), -(centerY + 7));
+      traceShapeById(objectId, centerX + 9, centerY + 7, size);
+      ctx.fillStyle = "rgba(15, 10, 38, 0.45)";
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Draw the dark silhouette (rotated if needed) with a crisp subtle violet rim
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    ctx.rotate(rotation);
+    ctx.translate(-centerX, -centerY);
     ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
     ctx.shadowBlur = 12;
     traceShapeById(objectId, centerX, centerY, size);
@@ -736,11 +800,17 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.lineWidth = 2;
     ctx.strokeStyle = "rgba(192, 132, 252, 0.48)";
     ctx.stroke();
+    ctx.restore();
 
     // Overlay sleek shadow curtains so part of the silhouette is hidden
     ctx.fillStyle = "rgba(22, 16, 56, 0.94)";
     ctx.strokeStyle = "rgba(139, 92, 246, 0.5)";
     ctx.lineWidth = 1.5;
+
+    if (maskStyle === "none") {
+      ctx.restore();
+      return;
+    }
 
     if (maskStyle === "horizontal-band") {
       traceRoundedRect(centerX - 88, centerY - 17, 176, 34, 8);
@@ -756,6 +826,33 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.fill();
       ctx.stroke();
       traceRoundedRect(centerX - 82, centerY + 28, 164, 34, 8);
+      ctx.fill();
+      ctx.stroke();
+    } else if (maskStyle === "diagonal-split") {
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(-Math.PI / 4);
+      traceRoundedRect(-74, -15, 148, 30, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (maskStyle === "eclipse-edge") {
+      ctx.beginPath();
+      ctx.arc(centerX + 20, centerY + 12, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (maskStyle === "twin-slit") {
+      traceRoundedRect(centerX - 58, centerY - 58, 30, 116, 8);
+      ctx.fill();
+      ctx.stroke();
+      traceRoundedRect(centerX + 28, centerY - 58, 30, 116, 8);
+      ctx.fill();
+      ctx.stroke();
+    } else if (maskStyle === "cross-mist") {
+      traceRoundedRect(centerX - 66, centerY - 11, 132, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+      traceRoundedRect(centerX - 11, centerY - 60, 22, 120, 6);
       ctx.fill();
       ctx.stroke();
     } else {
@@ -786,14 +883,28 @@ document.addEventListener("DOMContentLoaded", () => {
     if (currentLevel === 10) {
       const round = getCurrentHiddenSilhouetteRound();
       const centerX = canvas.width / 2;
+      const level10Titles = [
+        "HIDDEN SILHOUETTE",
+        "ROTATED SHADOW",
+        "SHADOW MYSTERY",
+        "ULTIMATE SHADOW"
+      ];
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = "#c4b5fd";
       ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText("HIDDEN SILHOUETTE", centerX, 52);
+      ctx.fillText(level10Titles[currentStage - 1] || "HIDDEN SILHOUETTE", centerX, 52);
 
       if (round) {
-        drawHiddenSilhouette(round.objectId, centerX, 138, 52, round.maskStyle);
+        drawHiddenSilhouette(
+          round.objectId,
+          centerX,
+          138,
+          52,
+          round.maskStyle,
+          round.rotation || 0,
+          Boolean(round.hasGhostEcho)
+        );
       }
       ctx.restore();
       return;
@@ -1119,7 +1230,13 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (currentLevel === 9) {
       prompt = "WHICH OBJECTS MAKE THIS SHADOW?";
     } else if (currentLevel === 10) {
-      prompt = "WHICH OBJECT IS HIDING?";
+      const level10Prompts = [
+        "WHICH OBJECT IS HIDING?",
+        "WHICH ROTATED OBJECT MATCHES?",
+        "SOLVE THE SHADOW MYSTERY",
+        "IDENTIFY THE MASTER SHADOW"
+      ];
+      prompt = level10Prompts[currentStage - 1] || "WHICH OBJECT IS HIDING?";
     }
     ctx.fillText(prompt, canvas.width / 2, 247);
     ctx.restore();
@@ -1535,7 +1652,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (isShadowCombination) {
       stageCompleteSummary = "You mastered all four shadow combination stages!";
     } else if (isHiddenSilhouette) {
-      stageCompleteSummary = "You uncovered every hidden silhouette in Stage 1!";
+      stageCompleteSummary = "You mastered all four Level 10 shadow stages!";
     }
     completionSubtitle.textContent = hasStages
       ? currentStage < stageNames.length
@@ -1681,7 +1798,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (nextStageButton) {
     nextStageButton.addEventListener("click", () => {
-      if (currentLevel >= 7 && currentLevel <= 9 && currentStage < 4) {
+      if (currentLevel >= 7 && currentLevel <= 10 && currentStage < 4) {
         startGame(currentLevel, currentStage + 1);
       }
     });
