@@ -146,9 +146,11 @@ document.addEventListener("DOMContentLoaded", () => {
       shapeIds: option.shapeIds,
       label: currentLevelId === "level4" && currentStageIndex >= 1
         ? getPuzzleObjectById(option.id).label
-        : currentLevelId === "level5"
-          ? `OPTION ${i + 1}`
-          : `OPTION ${i + 1}`,
+        : currentLevelId === "level6" && currentStageIndex === 1
+          ? `PIECE ${i + 1}`
+          : currentLevelId === "level5"
+            ? `OPTION ${i + 1}`
+            : `OPTION ${i + 1}`,
       x: isCompactCanvas ? startX + (i % 2) * 328 : startX + i * (cardWidth + gap),
       y: isCompactCanvas ? 280 + Math.floor(i / 2) * 168 : 268,
       width: cardWidth,
@@ -1666,11 +1668,22 @@ document.addEventListener("DOMContentLoaded", () => {
   function findLevel6ReconstructionSlotAtPoint(x, y) {
     const round = puzzleRounds[currentRoundIndex];
     if (!round || !round.targetParts) {
-      return null;
+      return -1;
     }
-    return getLevel6ReconstructionSlots(round).findIndex((slot) =>
-      Math.abs(x - slot.x) <= 20 && Math.abs(y - slot.y) <= 18
-    );
+    let nearestSlot = -1;
+    let nearestDistance = Infinity;
+    getLevel6ReconstructionSlots(round).forEach((slot, index) => {
+      const offsetX = x - slot.x;
+      const offsetY = y - slot.y;
+      if (Math.abs(offsetX) <= 20 && Math.abs(offsetY) <= 18) {
+        const distance = offsetX * offsetX + offsetY * offsetY;
+        if (distance < nearestDistance) {
+          nearestSlot = index;
+          nearestDistance = distance;
+        }
+      }
+    });
+    return nearestSlot;
   }
 
   function drawLevel6LightSource(angle, centerX, centerY, label, color) {
@@ -1949,7 +1962,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ? currentStageIndex === 0
               ? "LIGHT DIRECTION • PREDICT THE SHADOW"
             : currentStageIndex === 1
-                ? "SHADOW RECONSTRUCTION • BUILD THE ORIGINAL"
+                ? "SHADOW RECONSTRUCTION • REBUILD THE BROKEN SHADOW"
               : currentStageIndex === 2
                 ? "DOUBLE SHADOW • COMPARE TWO LIGHT SOURCES"
                 : "SHADOW DETECTIVE • MATCH THE SCENE"
@@ -2061,6 +2074,16 @@ document.addEventListener("DOMContentLoaded", () => {
       clearStatusMessage();
       drawPuzzleScene();
       console.log(`SHADOW CODE: Selected ${shadowOptions[clickedIndex].label}.`);
+      return;
+    }
+
+    if (currentLevelId === "level6" && currentStageIndex === 1) {
+      const clickedSlot = findLevel6ReconstructionSlotAtPoint(point.x, point.y);
+      if (clickedSlot >= 0) {
+        level6ActivePartSlot = clickedSlot;
+        setStatusMessage(`Blueprint slot ${clickedSlot + 1} selected. Choose a piece to place it.`);
+        drawPuzzleScene();
+      }
     }
   }
 
@@ -2450,7 +2473,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ? currentStageIndex === 0
         ? "Follow the two light positions. Choose the shadow cast after the source moves."
         : currentStageIndex === 1
-          ? "Click a blueprint slot, then click a shadow part to place it. Choose a slot to rearrange pieces."
+          ? "Choose a numbered blueprint slot, then select a broken shadow piece to place it. Rebuild the silhouette."
           : currentStageIndex === 2
             ? "Two lamps cast at once. Compare the paired silhouettes and select the combined shadow."
             : "Inspect each object and the shuffled shadow evidence. Choose the mapping that matches every contour."
@@ -2550,15 +2573,6 @@ document.addEventListener("DOMContentLoaded", () => {
       for (let roundIndex = 0; roundIndex < 4; roundIndex += 1) {
         if (!level6Progress.completedRounds.includes(getLevel6RoundKey(previousStage, roundIndex))) {
           return false;
-        }
-      }
-
-      if (currentLevelId === "level6" && currentStageIndex === 1) {
-        const clickedSlot = findLevel6ReconstructionSlotAtPoint(point.x, point.y);
-        if (clickedSlot >= 0) {
-          level6ActivePartSlot = clickedSlot;
-          clearStatusMessage();
-          drawPuzzleScene();
         }
       }
     }
