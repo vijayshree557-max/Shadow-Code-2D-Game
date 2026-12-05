@@ -93,6 +93,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const achievementNotification = document.getElementById("achievement-notification");
   const soundToggleButtons = document.querySelectorAll(".sound-toggle");
   const gameStatus = document.getElementById("game-status");
+  const puzzleInstruction = document.getElementById("puzzle-instruction");
   const canvasWrapper = document.querySelector(".canvas-wrapper");
   const canvas = document.getElementById("game-canvas");
 
@@ -211,6 +212,26 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
+    if (currentLevel === 3) {
+      const round = levelThreeRounds[currentRoundIndex];
+      if (round) {
+        const shuffledOptions = shuffleItems(
+          round.options.map((option) => ({ ...option, shapeIds: [...option.shapeIds] }))
+        );
+        const gap = (canvas.width - sidePadding * 2 - cardWidth * 4) / 3;
+        shadowOptions = shuffledOptions.map((option, i) => ({
+          id: option.id,
+          shapeIds: option.shapeIds,
+          label: `OPTION ${i + 1}`,
+          x: startX + i * (cardWidth + gap),
+          y: 268,
+          width: cardWidth,
+          height: 192
+        }));
+        return;
+      }
+    }
+
     const shuffledObjects = shuffleItems(puzzleObjects);
     const optionCount = shuffledObjects.length;
     const gap = optionCount > 1
@@ -228,9 +249,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Update the Level and Score displays in the game header
   function updateHud() {
-    const levelStageLabel = currentLevel === 1
-      ? ""
-      : `Level ${currentLevel} · Stage ${currentStage} · `;
+    let levelStageLabel = "";
+    if (currentLevel === 3) {
+      levelStageLabel = "Level 3 · ";
+    } else if (currentLevel !== 1) {
+      levelStageLabel = `Level ${currentLevel} · Stage ${currentStage} · `;
+    }
     levelDisplay.textContent = `${levelStageLabel}Round ${currentRoundIndex + 1} / ${totalRounds}`;
     scoreDisplay.textContent = `Score: ${currentScore}`;
   }
@@ -571,9 +595,99 @@ document.addEventListener("DOMContentLoaded", () => {
   let achievementNotificationTimeout = null;
   targetShapeId = puzzleRounds[currentRoundIndex];
 
+  // Extra shape definitions used by Level 3 mixed-shape rounds (keeps puzzleObjects unchanged for other levels)
+  const levelThreeExtraObjects = [
+    {
+      id: "diamond",
+      label: "Diamond",
+      gradientColors: ["#f0abfc", "#c026d3", "#7e22ce"],
+      borderColor: "#fae8ff",
+      glowColor: "rgba(217, 70, 239, 0.55)",
+      tracePath(cx, cy, size) {
+        tracePolygonPath(cx, cy, size, 4);
+      }
+    },
+    {
+      id: "pentagon",
+      label: "Pentagon",
+      gradientColors: ["#fdba74", "#f97316", "#c2410c"],
+      borderColor: "#ffedd5",
+      glowColor: "rgba(249, 115, 22, 0.55)",
+      tracePath(cx, cy, size) {
+        tracePolygonPath(cx, cy, size, 5);
+      }
+    },
+    {
+      id: "hexagon",
+      label: "Hexagon",
+      gradientColors: ["#a5b4fc", "#6366f1", "#4338ca"],
+      borderColor: "#e0e7ff",
+      glowColor: "rgba(99, 102, 241, 0.55)",
+      tracePath(cx, cy, size) {
+        tracePolygonPath(cx, cy, size, 6);
+      }
+    }
+  ];
+
+  // Level 3 mixed-shape rounds
+  const levelThreeRounds = [
+    {
+      id: "level3-pair-one",
+      instruction: "Match the pair in order: triangle on the left, circle on the right.",
+      targetShapeIds: ["triangle", "circle"],
+      correctOptionId: "level3-pair-one-correct",
+      options: [
+        { id: "level3-pair-one-correct", shapeIds: ["triangle", "circle"] },
+        { id: "level3-pair-one-reversed", shapeIds: ["circle", "triangle"] },
+        { id: "level3-pair-one-square", shapeIds: ["triangle", "square"] },
+        { id: "level3-pair-one-star", shapeIds: ["star", "circle"] }
+      ]
+    },
+    {
+      id: "level3-pair-two",
+      instruction: "Match the pair in order: pentagon first, diamond second.",
+      targetShapeIds: ["pentagon", "diamond"],
+      correctOptionId: "level3-pair-two-correct",
+      options: [
+        { id: "level3-pair-two-correct", shapeIds: ["pentagon", "diamond"] },
+        { id: "level3-pair-two-reversed", shapeIds: ["diamond", "pentagon"] },
+        { id: "level3-pair-two-hexagon", shapeIds: ["pentagon", "hexagon"] },
+        { id: "level3-pair-two-circle", shapeIds: ["circle", "diamond"] }
+      ]
+    },
+    {
+      id: "level3-trio-one",
+      instruction: "Match all three, from left to right: star, circle, then triangle.",
+      targetShapeIds: ["star", "circle", "triangle"],
+      correctOptionId: "level3-trio-one-correct",
+      options: [
+        { id: "level3-trio-one-correct", shapeIds: ["star", "circle", "triangle"] },
+        { id: "level3-trio-one-reordered", shapeIds: ["star", "triangle", "circle"] },
+        { id: "level3-trio-one-square", shapeIds: ["star", "square", "triangle"] },
+        { id: "level3-trio-one-circle", shapeIds: ["circle", "star", "triangle"] }
+      ]
+    },
+    {
+      id: "level3-trio-two",
+      instruction: "Match all three, from left to right: hexagon, diamond, then square.",
+      targetShapeIds: ["hexagon", "diamond", "square"],
+      correctOptionId: "level3-trio-two-correct",
+      options: [
+        { id: "level3-trio-two-correct", shapeIds: ["hexagon", "diamond", "square"] },
+        { id: "level3-trio-two-reversed", shapeIds: ["hexagon", "square", "diamond"] },
+        { id: "level3-trio-two-triangle", shapeIds: ["hexagon", "triangle", "square"] },
+        { id: "level3-trio-two-pentagon", shapeIds: ["pentagon", "diamond", "square"] }
+      ]
+    }
+  ];
+
   // Look up a puzzle object definition by its id
   function getPuzzleObjectById(objectId) {
-    return puzzleObjects.find((item) => item.id === objectId) || null;
+    return (
+      puzzleObjects.find((item) => item.id === objectId) ||
+      levelThreeExtraObjects.find((item) => item.id === objectId) ||
+      null
+    );
   }
 
   // Trace any registered puzzle object or distractor silhouette at (cx, cy)
@@ -865,10 +979,47 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.restore();
   }
 
+  function getShapeCompositionLayout(shapeIds, centerX, centerY, maxSpan, baseSize) {
+    const shapeCount = shapeIds.length;
+    const size = shapeCount === 1 ? baseSize : baseSize * (shapeCount === 2 ? 0.64 : 0.48);
+    const spacing = shapeCount > 1 ? Math.min(baseSize * 1.24, maxSpan / (shapeCount - 1)) : 0;
+    const firstX = centerX - (spacing * (shapeCount - 1)) / 2;
+    return shapeIds.map((shapeId, index) => ({
+      shapeId,
+      x: firstX + spacing * index,
+      size
+    }));
+  }
+
+  function drawShadowShape(shapeId, centerX, centerY, size, isSelected) {
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+    traceShapeById(shapeId, centerX, centerY, size);
+    ctx.fillStyle = "#060411";
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = isSelected
+      ? "rgba(216, 180, 254, 0.6)"
+      : "rgba(167, 139, 250, 0.35)";
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawShapeComposition(shapeIds, centerX, centerY, maxSpan, baseSize, isSelected) {
+    getShapeCompositionLayout(shapeIds, centerX, centerY, maxSpan, baseSize)
+      .forEach(({ shapeId, x, size }) => {
+        drawShadowShape(shapeId, x, centerY, size, isSelected);
+      });
+  }
+
   // Draw only the current round's target prominently above the shadow choices.
   function drawCurrentTarget() {
     const targetObject = getPuzzleObjectById(targetShapeId);
-    if (!targetObject && currentLevel !== 9) {
+    if (!targetObject && currentLevel !== 3 && currentLevel !== 9 && currentLevel !== 10) {
       return;
     }
 
@@ -879,6 +1030,36 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.lineWidth = 2;
     ctx.strokeStyle = "rgba(167, 139, 250, 0.55)";
     ctx.stroke();
+
+    if (currentLevel === 3) {
+      const mixedRound = levelThreeRounds[currentRoundIndex];
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#c4b5fd";
+      ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText("CURRENT TARGET", canvas.width / 2, 52);
+
+      if (mixedRound) {
+        getShapeCompositionLayout(mixedRound.targetShapeIds, canvas.width / 2, 120, 154, 58)
+          .forEach(({ shapeId, x, size }) => {
+            const obj = getPuzzleObjectById(shapeId);
+            if (obj) {
+              drawPuzzleObject(obj, x, 120, size);
+            }
+          });
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
+        const targetLabel = mixedRound.targetShapeIds
+          .map((shapeId) => {
+            const obj = getPuzzleObjectById(shapeId);
+            return obj ? obj.label : shapeId;
+          })
+          .join(" + ");
+        ctx.fillText(targetLabel, canvas.width / 2, 194, 272);
+      }
+      ctx.restore();
+      return;
+    }
 
     if (currentLevel === 10) {
       const round = getCurrentHiddenSilhouetteRound();
@@ -1072,8 +1253,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // Dark shadow silhouette (or light-direction preview in Level 8, object combos in Level 9, objects in Level 10)
-    if (currentLevel === 10) {
+    // Dark shadow silhouette (or Level 3 mixed-shape composition, Level 8 light preview, Level 9 combos, Level 10 objects)
+    if (currentLevel === 3 && Array.isArray(option.shapeIds)) {
+      drawShapeComposition(
+        option.shapeIds,
+        centerX,
+        shapeCenterY,
+        option.width - 44,
+        54,
+        isSelected
+      );
+    } else if (currentLevel === 10) {
       const optionObject = getPuzzleObjectById(option.id);
       if (optionObject) {
         drawPuzzleObject(optionObject, centerX, shapeCenterY, 44);
@@ -1183,9 +1373,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Dark purple gradient background
     const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-    gradient.addColorStop(0, "#1a0b2e");
-    gradient.addColorStop(0.55, "#2e1065");
-    gradient.addColorStop(1, "#172554");
+    if (currentLevel === 3) {
+      gradient.addColorStop(0, "#231044");
+      gradient.addColorStop(0.55, "#3b176f");
+      gradient.addColorStop(1, "#161b4c");
+    } else {
+      gradient.addColorStop(0, "#1a0b2e");
+      gradient.addColorStop(0.55, "#2e1065");
+      gradient.addColorStop(1, "#172554");
+    }
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -1225,7 +1421,9 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.font = 'bold 19px "Segoe UI", system-ui, sans-serif';
     const stagePrompts = ["MOVING LIGHT", "COMPLEX SHADOWS", "SHADOW ROTATION", "EXPERT SHADOW MASTER"];
     let prompt = "MATCH THE SHADOW";
-    if (currentLevel === 7) {
+    if (currentLevel === 3) {
+      prompt = "MIXED SHAPES • MATCH THE ARRANGEMENT";
+    } else if (currentLevel === 7) {
       prompt = stagePrompts[currentStage - 1];
     } else if (currentLevel === 9) {
       prompt = "WHICH OBJECTS MAKE THIS SHADOW?";
@@ -1568,10 +1766,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function loadCurrentRound(animate = false) {
+    const mixedRound = currentLevel === 3 ? levelThreeRounds[currentRoundIndex] : null;
     const lightRound = currentLevel === 8 ? getCurrentLightRound() : null;
     const combinationRound = currentLevel === 9 ? getCurrentCombinationRound() : null;
     const hiddenRound = currentLevel === 10 ? getCurrentHiddenSilhouetteRound() : null;
-    if (lightRound) {
+    if (mixedRound) {
+      targetShapeId = mixedRound.correctOptionId;
+    } else if (lightRound) {
       targetShapeId = lightRound.objectId;
     } else if (combinationRound) {
       targetShapeId = combinationRound.parts[0].objectId;
@@ -1579,6 +1780,10 @@ document.addEventListener("DOMContentLoaded", () => {
       targetShapeId = hiddenRound.objectId;
     } else {
       targetShapeId = puzzleRounds[currentRoundIndex];
+    }
+    if (puzzleInstruction) {
+      puzzleInstruction.textContent = mixedRound ? mixedRound.instruction : "";
+      puzzleInstruction.classList.toggle("hidden", !mixedRound);
     }
     puzzleSolved = completedRounds.has(currentRoundIndex);
     selectedOptionIndex = null;
@@ -1600,6 +1805,7 @@ document.addEventListener("DOMContentLoaded", () => {
     currentRoundIndex = 0;
     currentScore = 0;
     completedRounds.clear();
+    gameScreen.classList.toggle("level-three-theme", currentLevel === 3);
     loadCurrentRound();
     showScreen(gameScreen);
     console.log("SHADOW CODE: Game Screen opened.");
@@ -1628,6 +1834,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const isLightDetective = currentLevel === 8;
     const isShadowCombination = currentLevel === 9;
     const isHiddenSilhouette = currentLevel === 10;
+    const isLevel3 = currentLevel === 3;
     const hasStages = isExpertChallenge || isLightDetective || isShadowCombination || isHiddenSilhouette;
     let stageNames = detectiveStageNames;
     if (isExpertChallenge) {
@@ -1640,25 +1847,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
     completionScore.textContent = `${currentScore} / ${totalRounds * pointsPerCorrect}`;
     completionCount.textContent = `${completedRounds.size} / ${totalRounds}`;
-    completionBadge.textContent = hasStages
-      ? `Level ${currentLevel} · Stage ${currentStage} Complete`
-      : "All Rounds Complete";
-    completionTitle.textContent = hasStages
-      ? `${stageNames[currentStage - 1]} Complete!`
-      : "Congratulations!";
-    let stageCompleteSummary = "You completed all four expert shadow stages!";
-    if (isLightDetective) {
-      stageCompleteSummary = "You solved all four light source cases!";
-    } else if (isShadowCombination) {
-      stageCompleteSummary = "You mastered all four shadow combination stages!";
-    } else if (isHiddenSilhouette) {
-      stageCompleteSummary = "You mastered all four Level 10 shadow stages!";
+    if (isLevel3) {
+      completionBadge.textContent = completedRounds.size === totalRounds ? "Level 3 Completed" : "All Rounds Complete";
+      completionTitle.textContent = completedRounds.size === totalRounds ? "Mixed Shapes Complete!" : "Congratulations!";
+      completionSubtitle.textContent = completedRounds.size === totalRounds
+        ? `You completed all ${totalRounds} mixed-shape challenges!`
+        : "You completed all puzzles!";
+    } else {
+      completionBadge.textContent = hasStages
+        ? `Level ${currentLevel} · Stage ${currentStage} Complete`
+        : "All Rounds Complete";
+      completionTitle.textContent = hasStages
+        ? `${stageNames[currentStage - 1]} Complete!`
+        : "Congratulations!";
+      let stageCompleteSummary = "You completed all four expert shadow stages!";
+      if (isLightDetective) {
+        stageCompleteSummary = "You solved all four light source cases!";
+      } else if (isShadowCombination) {
+        stageCompleteSummary = "You mastered all four shadow combination stages!";
+      } else if (isHiddenSilhouette) {
+        stageCompleteSummary = "You mastered all four Level 10 shadow stages!";
+      }
+      completionSubtitle.textContent = hasStages
+        ? currentStage < stageNames.length
+          ? `Next up: ${stageNames[currentStage]}.`
+          : stageCompleteSummary
+        : "You completed all puzzles!";
     }
-    completionSubtitle.textContent = hasStages
-      ? currentStage < stageNames.length
-        ? `Next up: ${stageNames[currentStage]}.`
-        : stageCompleteSummary
-      : "You completed all puzzles!";
     nextStageButton.classList.toggle(
       "hidden",
       !hasStages || currentStage >= stageNames.length
@@ -1792,7 +2007,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (playAgainButton) {
     playAgainButton.addEventListener("click", () => {
-      const replayLevel = currentLevel >= 7 && currentLevel <= 10 ? currentLevel : 1;
+      const replayLevel = currentLevel === 3 || (currentLevel >= 7 && currentLevel <= 10)
+        ? currentLevel
+        : 1;
       startGame(replayLevel, 1);
     });
   }
