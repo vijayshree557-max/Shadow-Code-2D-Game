@@ -49,6 +49,12 @@ document.addEventListener("DOMContentLoaded", () => {
       screen: document.getElementById("expert-stage-select-screen"),
       backButton: document.getElementById("expert-stages-back-button"),
       stageButtonPrefix: "expert-stage-"
+    },
+    {
+      level: 8,
+      screen: document.getElementById("light-detective-stage-select-screen"),
+      backButton: document.getElementById("light-detective-stages-back-button"),
+      stageButtonPrefix: "light-detective-stage-"
     }
   ];
 
@@ -113,22 +119,58 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Layout definitions for the clickable shadow options below the current target
   let shadowOptions = [];
+  function shuffleItems(items) {
+    const shuffled = [...items];
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+      const randomIndex = Math.floor(Math.random() * (index + 1));
+      [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+    }
+    return shuffled;
+  }
+
   function generateShadowOptions() {
     const cardWidth = 168;
     const sidePadding = 40;
-    const shuffledObjects = [...puzzleObjects];
-    for (let index = shuffledObjects.length - 1; index > 0; index -= 1) {
-      const randomIndex = Math.floor(Math.random() * (index + 1));
-      [shuffledObjects[index], shuffledObjects[randomIndex]] = [
-        shuffledObjects[randomIndex],
-        shuffledObjects[index]
+    const startX = sidePadding;
+
+    if (currentLevel === 8) {
+      const stage = lightSourceStages[currentStage - 1];
+      const round = stage.rounds[currentRoundIndex];
+      const candidateIds = [
+        round.directionId,
+        ...shuffleItems(stage.directions.filter((directionId) => directionId !== round.directionId)).slice(0, 3)
       ];
+      const directions = shuffleItems(candidateIds)
+        .map((directionId) => lightDirections.find((direction) => direction.id === directionId));
+      const decoyLengths = shuffleItems([18, 26, 34, 42, 50, 58, 66])
+        .filter((length) => Math.abs(length - round.length) >= 10);
+
+      shadowOptions = directions.map((direction, index) => {
+        const isCorrectDirection = direction.id === round.directionId;
+        const shadowLength = currentStage === 1 || isCorrectDirection
+          ? round.length
+          : decoyLengths[index % decoyLengths.length];
+        return {
+          id: direction.id,
+          directionId: direction.id,
+          directionX: direction.x,
+          directionY: direction.y,
+          shadowLength,
+          label: direction.label,
+          x: startX + index * (cardWidth + (canvas.width - sidePadding * 2 - cardWidth * 4) / 3),
+          y: 268,
+          width: cardWidth,
+          height: 192
+        };
+      });
+      return;
     }
+
+    const shuffledObjects = shuffleItems(puzzleObjects);
     const optionCount = shuffledObjects.length;
     const gap = optionCount > 1
       ? (canvas.width - sidePadding * 2 - cardWidth * optionCount) / (optionCount - 1)
       : 0;
-    const startX = sidePadding;
     shadowOptions = shuffledObjects.map((obj, i) => ({
       id: obj.id,
       label: `OPTION ${i + 1}`,
@@ -256,6 +298,58 @@ document.addEventListener("DOMContentLoaded", () => {
   const puzzleRounds = puzzleObjects.map((puzzleObject) => puzzleObject.id);
   const totalRounds = puzzleRounds.length;
   const completedRounds = new Set();
+  const lightDirections = [
+    { id: "top", label: "TOP", x: 0, y: -1 },
+    { id: "top-right", label: "TOP RIGHT", x: Math.SQRT1_2, y: -Math.SQRT1_2 },
+    { id: "right", label: "RIGHT", x: 1, y: 0 },
+    { id: "bottom-right", label: "BOTTOM RIGHT", x: Math.SQRT1_2, y: Math.SQRT1_2 },
+    { id: "bottom", label: "BOTTOM", x: 0, y: 1 },
+    { id: "bottom-left", label: "BOTTOM LEFT", x: -Math.SQRT1_2, y: Math.SQRT1_2 },
+    { id: "left", label: "LEFT", x: -1, y: 0 },
+    { id: "top-left", label: "TOP LEFT", x: -Math.SQRT1_2, y: -Math.SQRT1_2 }
+  ];
+  const lightSourceStages = [
+    {
+      name: "Direction Finder",
+      directions: ["top", "right", "bottom", "left"],
+      rounds: [
+        { objectId: "star", directionId: "top", length: 28 },
+        { objectId: "circle", directionId: "right", length: 34 },
+        { objectId: "square", directionId: "bottom", length: 30 },
+        { objectId: "triangle", directionId: "left", length: 36 }
+      ]
+    },
+    {
+      name: "Long Shadow Case",
+      directions: ["top", "right", "bottom", "left"],
+      rounds: [
+        { objectId: "circle", directionId: "bottom", length: 58 },
+        { objectId: "triangle", directionId: "top", length: 64 },
+        { objectId: "star", directionId: "left", length: 56 },
+        { objectId: "square", directionId: "right", length: 62 }
+      ]
+    },
+    {
+      name: "Angle Analysis",
+      directions: ["top-right", "bottom-right", "bottom-left", "top-left"],
+      rounds: [
+        { objectId: "square", directionId: "top-left", length: 42 },
+        { objectId: "star", directionId: "bottom-right", length: 48 },
+        { objectId: "triangle", directionId: "top-right", length: 44 },
+        { objectId: "circle", directionId: "bottom-left", length: 50 }
+      ]
+    },
+    {
+      name: "Detective Finale",
+      directions: lightDirections.map((direction) => direction.id),
+      rounds: [
+        { objectId: "triangle", directionId: "top-right", length: 60 },
+        { objectId: "square", directionId: "bottom", length: 24 },
+        { objectId: "circle", directionId: "top-left", length: 54 },
+        { objectId: "star", directionId: "right", length: 32 }
+      ]
+    }
+  ];
   const achievementDefinitions = [
     { id: "first-victory", name: "First Victory", description: "Complete your first puzzle.", icon: "1" },
     { id: "perfect-match", name: "Perfect Match", description: "Match a target with its shadow.", icon: "\u2713" },
@@ -353,6 +447,24 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.restore();
   }
 
+  function drawDirectionalShadow(objectId, centerX, centerY, directionX, directionY, length, size) {
+    const shadowCenterX = centerX - directionX * length;
+    const shadowCenterY = centerY - directionY * length;
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.38)";
+    ctx.shadowBlur = 7;
+    ctx.shadowOffsetY = 3;
+    traceShapeById(objectId, shadowCenterX, shadowCenterY, size);
+    ctx.fillStyle = "rgba(5, 4, 17, 0.88)";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function getCurrentLightRound() {
+    const stage = lightSourceStages[currentStage - 1];
+    return stage ? stage.rounds[currentRoundIndex] : null;
+  }
+
   // Draw only the current round's target prominently above the shadow choices.
   function drawCurrentTarget() {
     const targetObject = getPuzzleObjectById(targetShapeId);
@@ -367,6 +479,30 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.lineWidth = 2;
     ctx.strokeStyle = "rgba(167, 139, 250, 0.55)";
     ctx.stroke();
+
+    if (currentLevel === 8) {
+      const round = getCurrentLightRound();
+      const lightDirection = lightDirections.find((direction) => direction.id === round.directionId);
+      const centerX = canvas.width / 2;
+      const centerY = 120;
+      drawDirectionalShadow(
+        targetObject.id,
+        centerX,
+        centerY,
+        lightDirection.x,
+        lightDirection.y,
+        round.length,
+        34
+      );
+      drawPuzzleObject(targetObject, centerX, centerY, 42);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(targetObject.label, centerX, 194);
+      ctx.restore();
+      return;
+    }
 
     if (currentLevel === 7 && currentStage === 1) {
       drawExpertMovingLight();
@@ -479,30 +615,62 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // Dark shadow silhouette
-    ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 4;
-    const optionRotation = currentLevel === 7 && currentStage >= 3
-      ? (optionIndex + currentRoundIndex + 1) * Math.PI / 12
-      : 0;
-    ctx.save();
-    ctx.translate(centerX, shapeCenterY);
-    ctx.rotate(optionRotation);
-    ctx.translate(-centerX, -shapeCenterY);
-    traceShapeById(option.id, centerX, shapeCenterY, 54);
-    ctx.fillStyle = "#060411";
-    ctx.fill();
+    // Dark shadow silhouette (or light-direction preview in Level 8)
+    if (currentLevel === 8) {
+      const previewLength = Math.min((option.shadowLength || 32) * 0.36, 22);
+      const lightOrbX = centerX + option.directionX * 38;
+      const lightOrbY = shapeCenterY + option.directionY * 38;
 
-    // Subtle rim around the silhouette
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = isSelected
-      ? "rgba(216, 180, 254, 0.6)"
-      : "rgba(167, 139, 250, 0.35)";
-    ctx.stroke();
-    ctx.restore();
+      drawDirectionalShadow(
+        targetShapeId,
+        centerX,
+        shapeCenterY,
+        option.directionX,
+        option.directionY,
+        previewLength,
+        18
+      );
+
+      // Small reference object in the center
+      const targetObject = getPuzzleObjectById(targetShapeId);
+      if (targetObject) {
+        drawPuzzleObject(targetObject, centerX, shapeCenterY, 17);
+      }
+
+      // Glowing light source indicator showing the option's direction
+      ctx.save();
+      ctx.shadowColor = "rgba(253, 224, 71, 0.9)";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.arc(lightOrbX, lightOrbY, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#fde047";
+      ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 4;
+      const optionRotation = currentLevel === 7 && currentStage >= 3
+        ? (optionIndex + currentRoundIndex + 1) * Math.PI / 12
+        : 0;
+      ctx.save();
+      ctx.translate(centerX, shapeCenterY);
+      ctx.rotate(optionRotation);
+      ctx.translate(-centerX, -shapeCenterY);
+      traceShapeById(option.id, centerX, shapeCenterY, 54);
+      ctx.fillStyle = "#060411";
+      ctx.fill();
+
+      // Subtle rim around the silhouette
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = isSelected
+        ? "rgba(216, 180, 254, 0.6)"
+        : "rgba(167, 139, 250, 0.35)";
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Option label at the bottom of the card
     ctx.textAlign = "center";
@@ -609,9 +777,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (clickedIndex !== null) {
       selectedOptionIndex = clickedIndex;
-      clearStatusMessage();
       drawPuzzleScene();
       console.log(`SHADOW CODE: Selected ${shadowOptions[clickedIndex].label}.`);
+
+      if (currentLevel === 8) {
+        evaluateAnswer();
+      } else {
+        clearStatusMessage();
+      }
     }
   }
 
@@ -759,16 +932,20 @@ document.addEventListener("DOMContentLoaded", () => {
     starRatingLabel.textContent = `${starCount} ${starCount === 1 ? "Star" : "Stars"}`;
   }
 
-  // Validate the selected shadow against the current round target.
-  function checkAnswer() {
-    if (selectedOptionIndex === null) {
-      setStatusMessage("Please select a shadow first.", "status-warning");
-      console.log("SHADOW CODE: Check Answer clicked with no selection.");
+  // Shared answer evaluation for both immediate Level 8 selection and Check Answer
+  function evaluateAnswer() {
+    const selectedOption = shadowOptions[selectedOptionIndex];
+    if (!selectedOption) {
       return;
     }
 
-    const selectedOption = shadowOptions[selectedOptionIndex];
-    if (selectedOption.id === targetShapeId) {
+    const isLevel8 = currentLevel === 8;
+    const currentLightRound = isLevel8 ? getCurrentLightRound() : null;
+    const isCorrect = isLevel8
+      ? Boolean(currentLightRound && selectedOption.directionId === currentLightRound.directionId)
+      : selectedOption.id === targetShapeId;
+
+    if (isCorrect) {
       if (!puzzleSolved) {
         puzzleSolved = true;
         if (!completedRounds.has(currentRoundIndex)) {
@@ -784,12 +961,26 @@ document.addEventListener("DOMContentLoaded", () => {
         unlockAchievement("perfect-match");
         nextPuzzleButton.classList.remove("hidden");
       }
-      setStatusMessage("Correct! Great job!", "status-success");
+      setStatusMessage(isLevel8 ? "Correct!" : "Correct! Great job!", "status-success");
       console.log(`SHADOW CODE: Correct shadow selected. Score: ${currentScore}`);
     } else {
-      setStatusMessage("Wrong answer! Try again!", "status-error");
+      setStatusMessage(
+        isLevel8 ? "Wrong! Try Again" : "Wrong answer! Try again!",
+        "status-error"
+      );
       console.log(`SHADOW CODE: Wrong shadow selected. Score: ${currentScore}`);
     }
+  }
+
+  // Validate the selected shadow against the current round target.
+  function checkAnswer() {
+    if (selectedOptionIndex === null) {
+      setStatusMessage("Please select a shadow first.", "status-warning");
+      console.log("SHADOW CODE: Check Answer clicked with no selection.");
+      return;
+    }
+
+    evaluateAnswer();
   }
 
   // Briefly highlight an element to show visual feedback on restart
@@ -811,6 +1002,7 @@ document.addEventListener("DOMContentLoaded", () => {
     advancedStageSelectScreen,
     shadowStageSelectScreen,
     stageSelectionGroups.find((group) => group.level === 7).screen,
+    stageSelectionGroups.find((group) => group.level === 8).screen,
     gameScreen,
     completionScreen
   ];
@@ -861,7 +1053,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function loadCurrentRound(animate = false) {
-    targetShapeId = puzzleRounds[currentRoundIndex];
+    const lightRound = currentLevel === 8 ? getCurrentLightRound() : null;
+    targetShapeId = lightRound ? lightRound.objectId : puzzleRounds[currentRoundIndex];
     puzzleSolved = completedRounds.has(currentRoundIndex);
     selectedOptionIndex = null;
     hoveredOptionIndex = null;
@@ -903,23 +1096,28 @@ document.addEventListener("DOMContentLoaded", () => {
       "Shadow Rotation",
       "Expert Shadow Master"
     ];
+    const detectiveStageNames = lightSourceStages.map((stage) => stage.name);
     const isExpertChallenge = currentLevel === 7;
+    const isLightDetective = currentLevel === 8;
+    const stageNames = isExpertChallenge ? expertStageNames : detectiveStageNames;
     completionScore.textContent = `${currentScore} / ${totalRounds * pointsPerCorrect}`;
     completionCount.textContent = `${completedRounds.size} / ${totalRounds}`;
-    completionBadge.textContent = isExpertChallenge
-      ? `Level 7 · Stage ${currentStage} Complete`
+    completionBadge.textContent = isExpertChallenge || isLightDetective
+      ? `Level ${currentLevel} · Stage ${currentStage} Complete`
       : "All Rounds Complete";
-    completionTitle.textContent = isExpertChallenge
-      ? `${expertStageNames[currentStage - 1]} Complete!`
+    completionTitle.textContent = isExpertChallenge || isLightDetective
+      ? `${stageNames[currentStage - 1]} Complete!`
       : "Congratulations!";
-    completionSubtitle.textContent = isExpertChallenge
-      ? currentStage < expertStageNames.length
-        ? `Next up: ${expertStageNames[currentStage]}.`
-        : "You completed all four expert shadow stages!"
+    completionSubtitle.textContent = isExpertChallenge || isLightDetective
+      ? currentStage < stageNames.length
+        ? `Next up: ${stageNames[currentStage]}.`
+        : isLightDetective
+          ? "You solved all four light source cases!"
+          : "You completed all four expert shadow stages!"
       : "You completed all puzzles!";
     nextStageButton.classList.toggle(
       "hidden",
-      !isExpertChallenge || currentStage >= expertStageNames.length
+      !(isExpertChallenge || isLightDetective) || currentStage >= stageNames.length
     );
     renderStarRating(getShadowCodeStarRating(currentScore));
     if (completedRounds.size === totalRounds) {
@@ -1050,13 +1248,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (playAgainButton) {
     playAgainButton.addEventListener("click", () => {
-      startGame(currentLevel === 7 ? 7 : 1, 1);
+      startGame(currentLevel === 7 || currentLevel === 8 ? currentLevel : 1, 1);
     });
   }
   if (nextStageButton) {
     nextStageButton.addEventListener("click", () => {
-      if (currentLevel === 7 && currentStage < 4) {
-        startGame(7, currentStage + 1);
+      if ((currentLevel === 7 || currentLevel === 8) && currentStage < 4) {
+        startGame(currentLevel, currentStage + 1);
       }
     });
   }
