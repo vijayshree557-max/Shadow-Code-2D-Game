@@ -61,6 +61,12 @@ document.addEventListener("DOMContentLoaded", () => {
       screen: document.getElementById("shadow-combination-stage-select-screen"),
       backButton: document.getElementById("shadow-combination-stages-back-button"),
       stageButtonPrefix: "shadow-combination-stage-"
+    },
+    {
+      level: 10,
+      screen: document.getElementById("hidden-silhouette-stage-select-screen"),
+      backButton: document.getElementById("hidden-silhouette-stages-back-button"),
+      stageButtonPrefix: "hidden-silhouette-stage-"
     }
   ];
 
@@ -212,7 +218,7 @@ document.addEventListener("DOMContentLoaded", () => {
       : 0;
     shadowOptions = shuffledObjects.map((obj, i) => ({
       id: obj.id,
-      label: `OPTION ${i + 1}`,
+      label: currentLevel === 10 ? obj.label : `OPTION ${i + 1}`,
       x: startX + i * (cardWidth + gap),
       y: 268,
       width: cardWidth,
@@ -515,6 +521,17 @@ document.addEventListener("DOMContentLoaded", () => {
       ]
     }
   ];
+  const hiddenSilhouetteStages = [
+    {
+      name: "Hidden Silhouette",
+      rounds: [
+        { objectId: "triangle", maskStyle: "horizontal-band" },
+        { objectId: "star", maskStyle: "center-veil" },
+        { objectId: "circle", maskStyle: "top-bottom-veil" },
+        { objectId: "square", maskStyle: "center-curtain" }
+      ]
+    }
+  ];
   const achievementDefinitions = [
     { id: "first-victory", name: "First Victory", description: "Complete your first puzzle.", icon: "1" },
     { id: "perfect-match", name: "Perfect Match", description: "Match a target with its shadow.", icon: "\u2713" },
@@ -692,6 +709,65 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.restore();
   }
 
+  function getCurrentHiddenSilhouetteRound() {
+    const stage = hiddenSilhouetteStages[currentStage - 1];
+    return stage ? stage.rounds[currentRoundIndex] : null;
+  }
+
+  function drawHiddenSilhouette(objectId, centerX, centerY, size, maskStyle) {
+    ctx.save();
+
+    // Soft spotlight behind the hidden silhouette
+    const spotlight = ctx.createRadialGradient(centerX, centerY, 10, centerX, centerY, 78);
+    spotlight.addColorStop(0, "rgba(167, 139, 250, 0.3)");
+    spotlight.addColorStop(1, "rgba(15, 23, 42, 0)");
+    ctx.fillStyle = spotlight;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 78, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Draw the dark silhouette with a crisp subtle violet rim
+    ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
+    ctx.shadowBlur = 12;
+    traceShapeById(objectId, centerX, centerY, size);
+    ctx.fillStyle = "#060411";
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(192, 132, 252, 0.48)";
+    ctx.stroke();
+
+    // Overlay sleek shadow curtains so part of the silhouette is hidden
+    ctx.fillStyle = "rgba(22, 16, 56, 0.94)";
+    ctx.strokeStyle = "rgba(139, 92, 246, 0.5)";
+    ctx.lineWidth = 1.5;
+
+    if (maskStyle === "horizontal-band") {
+      traceRoundedRect(centerX - 88, centerY - 17, 176, 34, 8);
+      ctx.fill();
+      ctx.stroke();
+    } else if (maskStyle === "center-veil") {
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, 27, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (maskStyle === "top-bottom-veil") {
+      traceRoundedRect(centerX - 82, centerY - 62, 164, 34, 8);
+      ctx.fill();
+      ctx.stroke();
+      traceRoundedRect(centerX - 82, centerY + 28, 164, 34, 8);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // "center-curtain"
+      traceRoundedRect(centerX - 24, centerY - 64, 48, 128, 8);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
   // Draw only the current round's target prominently above the shadow choices.
   function drawCurrentTarget() {
     const targetObject = getPuzzleObjectById(targetShapeId);
@@ -706,6 +782,22 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.lineWidth = 2;
     ctx.strokeStyle = "rgba(167, 139, 250, 0.55)";
     ctx.stroke();
+
+    if (currentLevel === 10) {
+      const round = getCurrentHiddenSilhouetteRound();
+      const centerX = canvas.width / 2;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#c4b5fd";
+      ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText("HIDDEN SILHOUETTE", centerX, 52);
+
+      if (round) {
+        drawHiddenSilhouette(round.objectId, centerX, 138, 52, round.maskStyle);
+      }
+      ctx.restore();
+      return;
+    }
 
     if (currentLevel === 9) {
       const round = getCurrentCombinationRound();
@@ -869,8 +961,13 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // Dark shadow silhouette (or light-direction preview in Level 8, object combos in Level 9)
-    if (currentLevel === 9 && Array.isArray(option.objectIds)) {
+    // Dark shadow silhouette (or light-direction preview in Level 8, object combos in Level 9, objects in Level 10)
+    if (currentLevel === 10) {
+      const optionObject = getPuzzleObjectById(option.id);
+      if (optionObject) {
+        drawPuzzleObject(optionObject, centerX, shapeCenterY, 44);
+      }
+    } else if (currentLevel === 9 && Array.isArray(option.objectIds)) {
       if (option.objectIds.length === 2) {
         const leftObj = getPuzzleObjectById(option.objectIds[0]);
         const rightObj = getPuzzleObjectById(option.objectIds[1]);
@@ -1021,6 +1118,8 @@ document.addEventListener("DOMContentLoaded", () => {
       prompt = stagePrompts[currentStage - 1];
     } else if (currentLevel === 9) {
       prompt = "WHICH OBJECTS MAKE THIS SHADOW?";
+    } else if (currentLevel === 10) {
+      prompt = "WHICH OBJECT IS HIDING?";
     }
     ctx.fillText(prompt, canvas.width / 2, 247);
     ctx.restore();
@@ -1301,6 +1400,7 @@ document.addEventListener("DOMContentLoaded", () => {
     stageSelectionGroups.find((group) => group.level === 7).screen,
     stageSelectionGroups.find((group) => group.level === 8).screen,
     stageSelectionGroups.find((group) => group.level === 9).screen,
+    stageSelectionGroups.find((group) => group.level === 10).screen,
     gameScreen,
     completionScreen
   ];
@@ -1353,10 +1453,13 @@ document.addEventListener("DOMContentLoaded", () => {
   function loadCurrentRound(animate = false) {
     const lightRound = currentLevel === 8 ? getCurrentLightRound() : null;
     const combinationRound = currentLevel === 9 ? getCurrentCombinationRound() : null;
+    const hiddenRound = currentLevel === 10 ? getCurrentHiddenSilhouetteRound() : null;
     if (lightRound) {
       targetShapeId = lightRound.objectId;
     } else if (combinationRound) {
       targetShapeId = combinationRound.parts[0].objectId;
+    } else if (hiddenRound) {
+      targetShapeId = hiddenRound.objectId;
     } else {
       targetShapeId = puzzleRounds[currentRoundIndex];
     }
@@ -1403,15 +1506,19 @@ document.addEventListener("DOMContentLoaded", () => {
     ];
     const detectiveStageNames = lightSourceStages.map((stage) => stage.name);
     const combinationStageNames = shadowCombinationStages.map((stage) => stage.name);
+    const hiddenStageNames = hiddenSilhouetteStages.map((stage) => stage.name);
     const isExpertChallenge = currentLevel === 7;
     const isLightDetective = currentLevel === 8;
     const isShadowCombination = currentLevel === 9;
-    const hasStages = isExpertChallenge || isLightDetective || isShadowCombination;
+    const isHiddenSilhouette = currentLevel === 10;
+    const hasStages = isExpertChallenge || isLightDetective || isShadowCombination || isHiddenSilhouette;
     let stageNames = detectiveStageNames;
     if (isExpertChallenge) {
       stageNames = expertStageNames;
     } else if (isShadowCombination) {
       stageNames = combinationStageNames;
+    } else if (isHiddenSilhouette) {
+      stageNames = hiddenStageNames;
     }
 
     completionScore.textContent = `${currentScore} / ${totalRounds * pointsPerCorrect}`;
@@ -1427,6 +1534,8 @@ document.addEventListener("DOMContentLoaded", () => {
       stageCompleteSummary = "You solved all four light source cases!";
     } else if (isShadowCombination) {
       stageCompleteSummary = "You mastered all four shadow combination stages!";
+    } else if (isHiddenSilhouette) {
+      stageCompleteSummary = "You uncovered every hidden silhouette in Stage 1!";
     }
     completionSubtitle.textContent = hasStages
       ? currentStage < stageNames.length
@@ -1566,7 +1675,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (playAgainButton) {
     playAgainButton.addEventListener("click", () => {
-      const replayLevel = currentLevel >= 7 && currentLevel <= 9 ? currentLevel : 1;
+      const replayLevel = currentLevel >= 7 && currentLevel <= 10 ? currentLevel : 1;
       startGame(replayLevel, 1);
     });
   }
